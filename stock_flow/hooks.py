@@ -30,8 +30,8 @@ scheduler_events = {
     ]
 }
 
-# Fixtures: Guarantees Print Format and Item Categories are preserved in Git
-# ---------------------------------------------------------------------------
+# Fixtures: Guarantees Print Format, Item Categories, and Stock Order Custom Fields are preserved in Git
+# ----------------------------------------------------------------------------------------------------
 fixtures = [
     {
         "dt": "Print Format",
@@ -40,5 +40,9 @@ fixtures = [
     {
         "dt": "DocType",
         "filters": [["name", "in", ["Item Category"]]]
+    },
+    {
+        "dt": "Custom Field",
+        "filters": [["dt", "=", "Stock Order"]]
     }
 ]
