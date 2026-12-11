@@ -66,7 +66,7 @@ def get_agent_cart():
         return []
 
     items = frappe.db.sql("""
-        SELECT c.name, c.item_code, c.item_name, c.rate, c.quantity, i.image
+        SELECT c.name, c.item_code, c.item_name, c.rate, c.quantity, i.image, i.current_stock
         FROM `tabStock Item` i
         RIGHT JOIN `tabStockFlowCart` c ON c.item_code = i.name COLLATE utf8mb4_unicode_ci
         WHERE c.user = %s
@@ -91,6 +91,7 @@ def add_to_agent_cart(item_code, quantity=1):
     if not item:
         frappe.throw(_("Item {0} does not exist in the catalog.").format(item_code))
 
+    canonical_code = item.name
     available_stock = flt(item.current_stock or 0)
     if available_stock <= 0:
         frappe.throw(_("{0} is currently out of stock.").format(item.item_name))
@@ -98,7 +99,7 @@ def add_to_agent_cart(item_code, quantity=1):
     existing = frappe.db.sql("""
         SELECT name, quantity FROM `tabStockFlowCart`
         WHERE user = %s AND item_code = %s
-    """, (user, item_code), as_dict=True)
+    """, (user, canonical_code), as_dict=True)
 
     now = now_datetime()
 
@@ -120,10 +121,44 @@ def add_to_agent_cart(item_code, quantity=1):
         frappe.db.sql("""
             INSERT INTO `tabStockFlowCart` (name, user, item_code, item_name, rate, quantity, creation, modified)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-        """, (cart_id, user, item_code, item.item_name, flt(item.rate), qty, now, now))
+        """, (cart_id, user, canonical_code, item.item_name, flt(item.rate), qty, now, now))
 
     frappe.db.commit()
-    return {"message": "Success", "item_code": item_code}
+    return {"message": "Success", "item_code": canonical_code}
+
+
+@frappe.whitelist()
+def update_agent_cart_quantity(name, quantity):
+    ensure_cart_and_wishlist_tables()
+    user = frappe.session.user
+    if user == "Guest":
+        frappe.throw(_("Please log in to update your cart."))
+
+    qty = flt(quantity)
+    row = frappe.db.sql("""
+        SELECT name, item_code FROM `tabStockFlowCart`
+        WHERE name = %s AND user = %s
+    """, (name, user), as_dict=True)
+
+    if not row:
+        frappe.throw(_("Cart line not found."))
+
+    if qty <= 0:
+        frappe.db.sql("DELETE FROM `tabStockFlowCart` WHERE name = %s AND user = %s", (name, user))
+        frappe.db.commit()
+        return {"message": "Removed"}
+
+    available_stock = flt(frappe.db.get_value("Stock Item", row[0].item_code, "current_stock") or 0)
+    if qty > available_stock:
+        frappe.throw(_("Maximum available stock is {0}.").format(int(available_stock)))
+
+    frappe.db.sql("""
+        UPDATE `tabStockFlowCart`
+        SET quantity = %s, modified = %s
+        WHERE name = %s AND user = %s
+    """, (qty, now_datetime(), name, user))
+    frappe.db.commit()
+    return {"message": "Updated"}
 
 
 @frappe.whitelist()
@@ -150,6 +185,10 @@ def checkout_agent_cart(shipping_address="", dispatch_notes=""):
     if user == "Guest":
         frappe.throw(_("Please log in to place an order."))
 
+    clean_address = (shipping_address or "").strip()
+    if not clean_address:
+        frappe.throw(_("Please enter a shipping destination address before confirming your order."))
+
     cart_items = frappe.db.sql("""
         SELECT name, item_code, item_name, rate, quantity
         FROM `tabStockFlowCart`
@@ -165,8 +204,12 @@ def checkout_agent_cart(shipping_address="", dispatch_notes=""):
         item_code = line.item_code
         req_qty = flt(line.quantity)
 
-        stock_val = frappe.db.get_value("Stock Item", item_code, ["current_stock", "item_name"], as_dict=True)
-        live_stock = flt(stock_val.current_stock or 0) if stock_val else 0
+        stock_val = frappe.db.get_value("Stock Item", item_code, ["name", "current_stock", "item_name"], as_dict=True)
+        if not stock_val:
+            frappe.throw(_("Item {0} is no longer available.").format(item_code))
+
+        canonical_code = stock_val.name
+        live_stock = flt(stock_val.current_stock or 0)
 
         if live_stock < req_qty:
             frappe.throw(_("Insufficient stock for {0}. Only {1} available.").format(stock_val.item_name, live_stock))
@@ -175,7 +218,7 @@ def checkout_agent_cart(shipping_address="", dispatch_notes=""):
 
         for field in ["item", "stock_item", "item_code"]:
             if hasattr(order, field) or field in order.as_dict():
-                setattr(order, field, item_code)
+                setattr(order, field, canonical_code)
 
         order.quantity = req_qty
         order.rate = flt(line.rate)
@@ -185,9 +228,9 @@ def checkout_agent_cart(shipping_address="", dispatch_notes=""):
         if hasattr(order, "tracking_status"):
             order.tracking_status = "Pending"
         if hasattr(order, "shipping_address"):
-            order.shipping_address = shipping_address
+            order.shipping_address = clean_address
         if hasattr(order, "dispatch_notes"):
-            order.dispatch_notes = dispatch_notes
+            order.dispatch_notes = (dispatch_notes or "").strip()
         if hasattr(order, "agent"):
             order.agent = user
 
@@ -196,7 +239,7 @@ def checkout_agent_cart(shipping_address="", dispatch_notes=""):
 
         # Single-point deduction at checkout
         new_stock = max(0, live_stock - req_qty)
-        frappe.db.set_value("Stock Item", item_code, "current_stock", new_stock)
+        frappe.db.set_value("Stock Item", canonical_code, "current_stock", new_stock)
 
     frappe.db.sql("DELETE FROM `tabStockFlowCart` WHERE user = %s", (user,))
     frappe.db.commit()
@@ -243,7 +286,7 @@ def add_to_agent_wishlist(item_code):
     exists = frappe.db.sql("""
         SELECT name FROM `tabStockFlowWishlist`
         WHERE user = %s AND item_code = %s
-    """, (user, item_code), as_dict=True)
+    """, (user, item.name), as_dict=True)
 
     if not exists:
         wishlist_id = frappe.generate_hash(length=12)
@@ -251,7 +294,7 @@ def add_to_agent_wishlist(item_code):
         frappe.db.sql("""
             INSERT INTO `tabStockFlowWishlist` (name, user, item_code, item_name, rate, creation, modified)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
-        """, (wishlist_id, user, item_code, item.item_name, flt(item.rate), now, now))
+        """, (wishlist_id, user, item.name, item.item_name, flt(item.rate), now, now))
         frappe.db.commit()
 
     return {"message": "Success"}
@@ -318,7 +361,7 @@ def update_order_tracking(order_id, status, courier_name="", tracking_number="")
     if user != "Administrator" and "System Manager" not in user_roles and "Stock Manager" not in user_roles and "Manager" not in user_roles:
         frappe.throw(_("Access Denied: You do not have permission to update shipment milestones."), frappe.PermissionError)
 
-    allowed_statuses = ["Pending", "Approved", "Packed", "Dispatched", "Delivered", "Rejected"]
+    allowed_statuses = ["Pending", "Approved", "Packed", "Dispatched", "Delivered", "Rejected", "Cancelled"]
     if status not in allowed_statuses:
         frappe.throw(_("Invalid status '{0}'.").format(status))
 
@@ -375,7 +418,6 @@ def approve_stock_order(order_id):
 
     order = frappe.get_doc("Stock Order", order_id)
 
-    # Prevent approving cancelled orders
     if order.docstatus == 2:
         frappe.throw(
             _("Invalid Action: Cannot approve an order that has been cancelled."),
@@ -407,10 +449,10 @@ def reject_stock_order(order_id):
     if order.docstatus == 1:
         order.cancel()
     else:
-        order.docstatus = 2
+        updates = {"docstatus": 2}
         if hasattr(order, "tracking_status"):
-            order.tracking_status = "Rejected"
-        order.save(ignore_permissions=True)
+            updates["tracking_status"] = "Cancelled"
+        frappe.db.set_value("Stock Order", order.name, updates)
 
         item_code = getattr(order, "item", getattr(order, "stock_item", None))
         if item_code and frappe.db.exists("Stock Item", item_code):
@@ -419,6 +461,52 @@ def reject_stock_order(order_id):
 
     frappe.db.commit()
     return {"message": "Order rejected"}
+
+
+@frappe.whitelist()
+def cancel_pending_order(order_id):
+    user = frappe.session.user
+    if user == "Guest":
+        frappe.throw(_("Authentication required."), frappe.PermissionError)
+
+    if not order_id or not frappe.db.exists("Stock Order", order_id):
+        frappe.throw(_("Stock Order not found."), frappe.DoesNotExistError)
+
+    order = frappe.get_doc("Stock Order", order_id)
+    roles = frappe.get_roles(user)
+    is_manager = (
+        user == "Administrator"
+        or "System Manager" in roles
+        or "Stock Manager" in roles
+        or "Manager" in roles
+    )
+    order_agent = getattr(order, "agent", None) or order.owner
+
+    if not is_manager and order.owner != user and order_agent != user:
+        frappe.throw(
+            _("Access Denied: You can only cancel orders placed by your own account."),
+            frappe.PermissionError,
+        )
+
+    current_status = getattr(order, "tracking_status", None) or "Pending"
+    if order.docstatus != 0 or current_status != "Pending":
+        frappe.throw(
+            _("Invalid Action: Only pending orders can be cancelled. Please contact a manager for approved orders."),
+            frappe.ValidationError,
+        )
+
+    updates = {"docstatus": 2}
+    if hasattr(order, "tracking_status"):
+        updates["tracking_status"] = "Cancelled"
+    frappe.db.set_value("Stock Order", order.name, updates)
+
+    item_code = getattr(order, "item", getattr(order, "stock_item", None))
+    if item_code and frappe.db.exists("Stock Item", item_code):
+        current_stock = flt(frappe.db.get_value("Stock Item", item_code, "current_stock") or 0)
+        frappe.db.set_value("Stock Item", item_code, "current_stock", current_stock + flt(order.quantity or 0))
+
+    frappe.db.commit()
+    return {"status": "cancelled", "order_id": order.name}
 
 
 # ==========================================
@@ -491,7 +579,7 @@ def update_stock_item(item_code, rate, current_stock, category="", image_url=Non
     }
     if category:
         updates["category"] = category
-    if image_url is not None:
+    if image_url is not None and image_url != "":
         updates["image"] = image_url
 
     frappe.db.set_value("Stock Item", item_code, updates)

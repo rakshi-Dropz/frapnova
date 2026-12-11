@@ -51,7 +51,7 @@
  "modified": "2026-10-30 17:15:53.477493",
  "modified_by": "Administrator",
  "module": "Stock Flow",
- "name": "Stock item",
+ "name": "Stock Item",
  "owner": "Administrator",
  "permissions": [
   {
@@ -64,6 +64,11 @@
    "report": 1,
    "role": "System Manager",
    "share": 1,
+   "write": 1
+  },
+  {
+   "role": "Support Agent",
+   "read": 1,
    "write": 1
   }
  ],

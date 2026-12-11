@@ -35,8 +35,8 @@ class StockOrder(Document):
     def validate(self):
         user_roles = frappe.get_roles()
         is_manager = (
-            "Stock Manager" in user_roles 
-            or "System Manager" in user_roles 
+            "Stock Manager" in user_roles
+            or "System Manager" in user_roles
             or frappe.session.user == "Administrator"
         )
 
@@ -48,22 +48,26 @@ class StockOrder(Document):
         if getattr(self, "status", None) == "Approved" and self.docstatus == 0 and not is_manager:
             frappe.throw("Permission denied: Only Stock Managers can approve orders.")
 
-        # 3. Always populate official item name from Stock Item record to prevent casing mismatches
-        item_code = getattr(self, "item", getattr(self, "stock_item", None))
-        if item_code and hasattr(self, "item_name"):
-            official_name = frappe.db.get_value("Stock Item", item_code, "item_name")
-            if official_name:
-                self.item_name = official_name
+        # 3. Normalize linked Stock Item ID casing (e.g. 'watch' -> 'Watch') and official item_name
+        item_field = "item" if hasattr(self, "item") else ("stock_item" if hasattr(self, "stock_item") else None)
+        item_code = getattr(self, item_field, None) if item_field else None
+        if item_code:
+            item_meta = frappe.db.get_value("Stock Item", item_code, ["name", "item_name"], as_dict=True)
+            if item_meta:
+                if self.docstatus == 0 and item_meta.name != item_code:
+                    setattr(self, item_field, item_meta.name)
+                if hasattr(self, "item_name") and item_meta.item_name:
+                    self.item_name = item_meta.item_name
 
         # 4. Always recalculate total server-side
         if self.rate and self.quantity:
             self.total_amount = flt(self.rate) * flt(self.quantity)
 
     def on_submit(self):
-        # 1. Update document status fields
+        # 1. Update document status fields (handles default 'Pending' tracking_status)
         if hasattr(self, "status"):
             self.db_set("status", "Approved")
-        if hasattr(self, "tracking_status") and not self.tracking_status:
+        if hasattr(self, "tracking_status") and getattr(self, "tracking_status", None) in (None, "", "Pending"):
             self.db_set("tracking_status", "Approved")
 
         # NOTE: Inventory deduction occurs strictly at cart checkout (api.py).
@@ -115,13 +119,13 @@ class StockOrder(Document):
             frappe.log_error(title="Approval Email Failed", message=str(e))
 
     def on_cancel(self):
-        # 1. Update document status fields
+        # 1. Update document status fields so cancelled orders never remain 'Pending'
         if hasattr(self, "status"):
-            self.db_set("status", "Rejected")
+            self.db_set("status", "Cancelled")
         if hasattr(self, "tracking_status"):
-            self.db_set("tracking_status", "Rejected")
+            self.db_set("tracking_status", "Cancelled")
 
-        # 2. Return deducted stock back to catalog upon cancellation or rejection
+        # 2. Return deducted stock back to catalog upon cancellation
         item_code = getattr(self, "item", getattr(self, "stock_item", None))
         if item_code and frappe.db.exists("Stock Item", item_code):
             current_stock = flt(frappe.db.get_value("Stock Item", item_code, "current_stock") or 0)

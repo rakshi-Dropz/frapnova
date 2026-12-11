@@ -14,11 +14,12 @@
     --text-primary: #111827;
     --text-secondary: #4b5563;
     --text-muted: #6b7280;
-    --accent-brand: #e11d48; /* Reserved strictly for Add Product */
+    --accent-brand: #e11d48; /* Reserved strictly for Add product */
     --accent-ink: #111827;   /* Authoritative primary action */
     --accent-ink-hover: #1f2937;
     --accent-blue: #2563eb;
     --accent-green: #059669;
+    --accent-amber: #c2410c;
     --sidebar-width: 230px;
 
     color-scheme: light;
@@ -83,7 +84,7 @@
     color: var(--text-primary) !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
     -webkit-font-smoothing: antialiased;
-    letter-spacing: normal !important; /* Neutral Inter tracking */
+    letter-spacing: normal !important;
   }
 
   .font-brand-logo {
@@ -111,6 +112,27 @@
     width: 100vw;
   }
 
+  /* MOBILE HEADER (Hidden on desktop) */
+  .mobile-top-bar {
+    display: none;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1040;
+  }
+
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 1045;
+  }
+
   /* SIDEBAR */
   .frap-sidebar {
     width: var(--sidebar-width);
@@ -124,6 +146,7 @@
     top: 0;
     height: 100vh;
     flex-shrink: 0;
+    z-index: 1050;
   }
 
   .sidebar-brand-box {
@@ -205,7 +228,7 @@
     margin: 8px 0;
   }
 
-  /* Aligned Theme Row */
+  /* Aligned Theme Row - matches .sidebar-nav-item padding and icon spacing */
   .sidebar-theme-row {
     padding: 8px 12px;
     margin-bottom: 8px;
@@ -214,11 +237,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
+    font-weight: 500;
     color: var(--text-secondary);
     background: transparent;
     border: none;
     width: 100%;
+    text-align: left;
     transition: all 0.12s ease;
   }
 
@@ -304,6 +329,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
     margin-bottom: 22px;
   }
 
@@ -311,16 +338,15 @@
     display: flex;
     align-items: center;
     flex: 1;
-    margin-right: 14px;
-  }
-
-  .bar-left-cluster > * + * {
-    margin-left: 10px;
+    min-width: 260px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .search-input-wrapper {
     position: relative;
     flex: 1;
+    min-width: 180px;
   }
 
   .search-icon-inside {
@@ -346,6 +372,38 @@
   .form-control-frap:focus {
     border-color: var(--accent-blue) !important;
     outline: none;
+  }
+
+  /* Filter Chip */
+  .filter-chip-btn {
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    border-radius: 9999px;
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .filter-chip-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .filter-chip-btn.active {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #c2410c;
+    font-weight: 600;
+  }
+  [data-theme="dark"] .filter-chip-btn.active {
+    background: rgba(194, 65, 12, 0.2);
+    border-color: #ea580c;
+    color: #fdba74;
   }
 
   /* BUTTON SYSTEM */
@@ -416,6 +474,7 @@
     font-size: 0.78rem;
     font-weight: 500;
     cursor: pointer;
+    white-space: nowrap;
     transition: all 0.12s ease;
   }
   .btn-action-quiet:hover {
@@ -423,7 +482,53 @@
     color: var(--text-primary) !important;
   }
 
-  /* PRODUCT CARDS - Standardized Presentation */
+  /* QUANTITY STEPPER */
+  .qty-stepper-wrap {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--bg-surface-elevated);
+    overflow: hidden;
+  }
+  .qty-stepper-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    width: 30px;
+    height: 30px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qty-stepper-btn:hover:not(:disabled) {
+    background: var(--bg-surface);
+  }
+  .qty-stepper-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .qty-stepper-input {
+    width: 44px;
+    text-align: center;
+    border: none;
+    border-left: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.84rem;
+    font-weight: 600;
+    height: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+  .qty-stepper-input:focus {
+    outline: none;
+  }
+
+  /* PRODUCT CARDS */
   .product-modern-card {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -444,7 +549,7 @@
 
   .card-img-holder {
     height: 170px;
-    background: #ffffff; /* Uniform clean white mat for all items */
+    background: #ffffff;
     border-bottom: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
@@ -456,7 +561,7 @@
   .card-img-holder img {
     max-width: 100%;
     max-height: 100%;
-    object-fit: contain; /* Uniform uncropped aspect ratio */
+    object-fit: contain;
   }
 
   .card-body-content {
@@ -511,19 +616,98 @@
     font-size: 0.65rem;
   }
 
-  .badge-pill-status {
-    font-size: 0.72rem;
-    font-weight: 500;
-    padding: 2px 7px;
-    border-radius: 5px;
+  .stock-low-text {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent-amber);
     display: inline-flex;
     align-items: center;
   }
 
+  .stock-low-text::before {
+    content: '●';
+    margin-right: 5px;
+    font-size: 0.65rem;
+  }
+
+  .stock-out-text {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #b91c1c;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .badge-pill-status {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
   .badge-lowstock { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
   .badge-outofstock { background: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2; }
+  .badge-approved { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
 
-  /* APPROVALS TABLE */
+  [data-theme="dark"] .badge-approved {
+    background: rgba(37, 99, 235, 0.2);
+    color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.4);
+  }
+
+  /* THUMBNAIL SQUARE (Cart & Wishlist) */
+  .line-thumb-square {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    flex-shrink: 0;
+    object-fit: contain;
+    background: #ffffff;
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    padding: 3px;
+    margin-right: 10px;
+  }
+
+  .line-thumb-placeholder {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    flex-shrink: 0;
+    background: var(--bg-surface-elevated);
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    margin-right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+  }
+
+  /* STYLED FILE DROP ZONE */
+  .file-drop-zone {
+    border: 1.5px dashed var(--border-strong);
+    background: var(--bg-surface-elevated);
+    border-radius: 8px;
+    padding: 14px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .file-drop-zone:hover {
+    border-color: var(--accent-blue);
+  }
+
+  /* APPROVALS TABLE & SHARED TABLES */
   .approvals-card-wrap {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
@@ -556,6 +740,7 @@
     letter-spacing: 0.05em;
     padding: 10px 14px;
     border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
   }
 
   .table-frap td {
@@ -563,6 +748,15 @@
     border-bottom: 1px solid var(--border-subtle);
     font-size: 0.84rem;
     vertical-align: middle;
+  }
+
+  .order-ref-nowrap {
+    white-space: nowrap !important;
+  }
+
+  .money-col-right {
+    text-align: right !important;
+    white-space: nowrap !important;
   }
 
   /* MODALS */
@@ -671,7 +865,7 @@
     color: var(--text-primary);
   }
 
-  /* Cart Theme Safe Separator */
+  /* Cart Theme Safe Separator & No-Resize Textareas */
   .cart-checkout-footer {
     padding: 14px 20px;
     border-top: 1px solid var(--border-subtle) !important;
@@ -686,11 +880,67 @@
     background-color: var(--bg-surface-elevated);
     border-top: 1px solid var(--border-subtle) !important;
   }
+
+  #cart_shipping_address,
+  #cart_dispatch_notes {
+    resize: none !important;
+  }
+
+  .inline-field-error {
+    color: #dc2626;
+    font-size: 0.76rem;
+    font-weight: 500;
+    margin-top: 4px;
+    display: none;
+  }
+
+  /* MOBILE RESPONSIVE */
+  @media (max-width: 768px) {
+    .frap-app-shell {
+      flex-direction: column;
+    }
+    .mobile-top-bar {
+      display: flex;
+    }
+    .frap-sidebar {
+      position: fixed;
+      left: -260px;
+      top: 0;
+      bottom: 0;
+      transition: left 0.2s ease;
+    }
+    .frap-sidebar.open {
+      left: 0;
+    }
+    .sidebar-backdrop.open {
+      display: block;
+    }
+    .frap-main-canvas {
+      width: 100vw;
+      padding: 18px 16px;
+    }
+  }
 </style>
+
+<!-- MOBILE TOP BAR -->
+<div class="mobile-top-bar">
+  <a href="/frapnora" class="sidebar-brand-box m-0 p-0">
+    <span class="dot"></span>
+    <span class="sidebar-brand-title font-brand-logo">FRAPNORA</span>
+  </a>
+  <button type="button" class="btn-action-secondary" onclick="toggleMobileSidebar()" aria-label="Toggle navigation">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+</div>
+<div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar()"></div>
 
 <div class="frap-app-shell">
   <!-- SIDEBAR -->
-  <aside class="frap-sidebar">
+  <aside class="frap-sidebar" id="frapSidebar">
     <div>
       <a href="/frapnora" class="sidebar-brand-box">
         <span class="dot"></span>
@@ -700,7 +950,7 @@
       <nav>
         <ul class="sidebar-nav-list">
           <li>
-            <a href="javascript:void(0)" class="sidebar-nav-item active">
+            <a href="javascript:void(0)" class="sidebar-nav-item active" onclick="closeMobileSidebar()">
               <span class="sidebar-nav-item-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
@@ -715,7 +965,7 @@
           <!-- REVENUE NAV (MANAGERS / ADMINS ONLY) -->
           {% if is_admin or is_manager %}
           <li>
-            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="openRevenueModal()">
+            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="closeMobileSidebar(); openRevenueModal();">
               <span class="sidebar-nav-item-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -729,7 +979,7 @@
           {% endif %}
 
           <li>
-            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="openCartModal()">
+            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="closeMobileSidebar(); openCartModal();">
               <span class="sidebar-nav-item-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="9" cy="21" r="1"></circle>
@@ -743,7 +993,7 @@
           </li>
 
           <li>
-            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="openOrdersModal()">
+            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="closeMobileSidebar(); openOrdersModal();">
               <span class="sidebar-nav-item-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -761,7 +1011,7 @@
           </li>
 
           <li>
-            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="openWishlistModal()">
+            <a href="javascript:void(0)" class="sidebar-nav-item" onclick="closeMobileSidebar(); openWishlistModal();">
               <span class="sidebar-nav-item-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
@@ -800,14 +1050,14 @@
     <!-- USER & THEME SECTION -->
     <div>
       <button type="button" class="sidebar-theme-row" onclick="toggleSharedTheme()">
-        <span class="flex-row-gap-sm">
+        <span class="sidebar-nav-item-left">
           <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
             <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
           <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
-          <span id="themeRowText">Dark Mode</span>
+          <span id="themeRowText">Dark mode</span>
         </span>
       </button>
 
@@ -836,7 +1086,7 @@
   <!-- MAIN CANVAS -->
   <main class="frap-main-canvas">
     <div class="canvas-header-block">
-      <h1 class="canvas-page-title">Stock Inventory</h1>
+      <h1 class="canvas-page-title">Stock inventory</h1>
       <div class="canvas-greeting-sub" id="dynamicGreeting">
         Operations dashboard & catalog dispatch.
       </div>
@@ -853,14 +1103,18 @@
           <input type="text" id="catalogSearchInput" class="form-control-frap w-100" style="padding-left: 30px;" placeholder="Search SKU or title..." onkeyup="filterCatalogProducts()">
         </div>
 
-        <select id="categoryFilterDropdown" class="form-control-frap" onchange="handleCategorySelect(this.value)" style="max-width: 150px;">
-          <option value="ALL">All Categories</option>
+        <select id="categoryFilterDropdown" class="form-control-frap" onchange="handleCategorySelect(this.value)" style="max-width: 165px;">
+          <option value="ALL">All categories</option>
           {% for cat in categories %}
           <option value="{{ cat }}">{{ cat }}</option>
           {% endfor %}
         </select>
+
+        <button type="button" class="filter-chip-btn" id="lowStockFilterChip" onclick="toggleLowStockFilter()" style="display: none;">
+          <span id="lowStockChipLabel">Low stock (0)</span>
+        </button>
         
-        <span class="text-muted small ps-1" style="white-space: nowrap;">{{ stock_items|length }} items</span>
+        <span class="text-muted small ps-1" id="visibleCatalogCount" style="white-space: nowrap;">{{ stock_items|length }} items</span>
       </div>
 
       <div class="flex-row-gap-sm">
@@ -881,7 +1135,7 @@
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
-          <span>Add Product</span>
+          <span>Add product</span>
         </button>
         {% endif %}
       </div>
@@ -890,6 +1144,7 @@
     <!-- CATALOG GRID -->
     <div class="row g-3" id="catalogGridContainer">
       {% for item in stock_items %}
+      {% set stock_int = item.current_stock|int if item.current_stock == item.current_stock|int else item.current_stock %}
       <div class="col-12 col-md-6 col-lg-4 catalog-item-wrapper" 
            data-item-name="{{ item.name }}" 
            data-item-title="{{ item.item_name }}"
@@ -908,16 +1163,16 @@
             {% if item.image %}
               <img src="{{ item.image }}" alt="{{ item.item_name }}" onerror="this.src='https://placehold.co/240x160/ffffff/94a3b8?text=Product';">
             {% else %}
-              <span class="text-muted small">No Image</span>
+              <span class="text-muted small">No image</span>
             {% endif %}
             
             {% if item.current_stock <= 0 %}
               <div style="position: absolute; top: 8px; right: 8px;">
-                <span class="badge-pill-status badge-outofstock">Out of Stock</span>
+                <span class="badge-pill-status badge-outofstock">Out of stock</span>
               </div>
             {% elif item.current_stock <= 5 %}
               <div style="position: absolute; top: 8px; right: 8px;">
-                <span class="badge-pill-status badge-lowstock">Low: {{ item.current_stock }}</span>
+                <span class="badge-pill-status badge-lowstock font-tabular">Only {{ stock_int }} left</span>
               </div>
             {% endif %}
           </div>
@@ -929,12 +1184,16 @@
             </div>
             
             <div class="card-footer-metrics">
-              <span class="fw-semibold font-tabular text-end" style="color: var(--text-primary); font-size: 1rem;">
+              <span class="fw-semibold font-tabular" style="color: var(--text-primary); font-size: 1rem;">
                 ₹{{ "{:,.2f}".format(item.rate or 0) }}
               </span>
               
-              {% if item.current_stock > 5 %}
-              <span class="stock-quiet-text">{{ item.current_stock }} in stock</span>
+              {% if item.current_stock <= 0 %}
+                <span class="stock-out-text">Out of stock</span>
+              {% elif item.current_stock <= 5 %}
+                <span class="stock-low-text font-tabular">Only {{ stock_int }} left</span>
+              {% else %}
+                <span class="stock-quiet-text font-tabular">{{ stock_int }} in stock</span>
               {% endif %}
             </div>
           </div>
@@ -949,10 +1208,10 @@
     <section class="approvals-card-wrap">
       <div class="approvals-card-head">
         <div>
-          <h4 class="fw-bold m-0" style="font-size: 0.92rem; color: var(--text-primary);">Order Approvals & Dispatch Queue</h4>
+          <h4 class="fw-bold m-0" style="font-size: 0.92rem; color: var(--text-primary);">Order approvals & dispatch queue</h4>
           <span class="text-muted small">Pending agent submissions awaiting verification</span>
         </div>
-        <span class="nav-badge-pill">{{ pending_orders|length }} Pending</span>
+        <span class="nav-badge-pill">{{ pending_orders|length }} pending</span>
       </div>
 
       <div style="width: 100%; overflow-x: auto;">
@@ -960,23 +1219,23 @@
           {% if pending_orders|length > 0 %}
           <thead>
             <tr>
-              <th>Order Ref</th>
-              <th>Requested By</th>
+              <th>Order ref</th>
+              <th>Requested by</th>
               <th>Item</th>
               <th class="text-center">Qty</th>
-              <th class="text-end">Amount</th>
-              <th class="text-end">Actions</th>
+              <th class="money-col-right">Amount</th>
+              <th class="money-col-right">Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for order in pending_orders %}
             <tr>
-              <td><span class="fw-semibold font-tabular">{{ order.name }}</span></td>
+              <td class="order-ref-nowrap"><span class="fw-semibold font-tabular">{{ order.name }}</span></td>
               <td class="text-muted small">{{ order.owner }}</td>
               <td class="fw-medium">{{ order.item }}</td>
               <td class="text-center font-tabular">{{ order.quantity }}</td>
-              <td class="text-end fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
-              <td class="text-end">
+              <td class="money-col-right fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
+              <td class="money-col-right">
                 <div class="flex-row-gap-sm" style="justify-content: flex-end;">
                   <button type="button" class="btn-action-ink" style="padding: 4px 10px; font-size: 0.76rem;" onclick="approveOrder('{{ order.name }}')">Approve</button>
                   <button type="button" class="btn-action-quiet" style="padding: 4px 10px; font-size: 0.76rem;" onclick="rejectOrder('{{ order.name }}')">Reject</button>
@@ -1012,7 +1271,7 @@
 <div id="productQuickViewOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'productQuickViewOverlay')">
   <div class="shadcn-modal-dialog">
     <div class="modal-head">
-      <h5 class="fw-bold m-0 text-truncate" style="color: var(--text-primary); font-size: 0.95rem; max-width: 80%;" id="pv_modal_heading">Product Details</h5>
+      <h5 class="fw-bold m-0 text-truncate" style="color: var(--text-primary); font-size: 0.95rem; max-width: 80%;" id="pv_modal_heading">Product details</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeProductQuickView()">✕</button>
     </div>
     
@@ -1032,29 +1291,39 @@
         <div class="col-md-7 d-flex flex-column justify-content-between">
           <div>
             <div class="text-muted small mb-1" id="pv_item_category_badge">Category</div>
-            <h3 class="fw-bold mb-2" style="color: var(--text-primary); font-size: 1.25rem; line-height: 1.25;" id="pv_item_title">Product Title</h3>
+            <h3 class="fw-bold mb-2" style="color: var(--text-primary); font-size: 1.25rem; line-height: 1.25;" id="pv_item_title">Product title</h3>
             <div class="fw-bold mb-3 fs-4 font-tabular" style="color: var(--text-primary);" id="pv_item_rate">₹0.00</div>
             
             <div class="mb-3">
               <span class="small text-muted d-block mb-1">Availability:</span>
               <span id="pv_item_badge"></span>
             </div>
+
+            <!-- In-Page Quantity Stepper -->
+            <div class="mb-3" id="pv_qty_section">
+              <span class="small text-muted d-block mb-1">Quantity:</span>
+              <div class="qty-stepper-wrap">
+                <button type="button" class="qty-stepper-btn" id="pv_qty_minus" onclick="adjustQuickViewQty(-1)">−</button>
+                <input type="number" id="pv_qty_input" class="qty-stepper-input" value="1" min="1" onchange="clampQuickViewQty()">
+                <button type="button" class="qty-stepper-btn" id="pv_qty_plus" onclick="adjustQuickViewQty(1)">+</button>
+              </div>
+            </div>
           </div>
 
           <div class="flex-col-gap-sm">
             <button type="button" class="btn-action-ink w-100 justify-content-center py-2" id="pv_btn_cart">
-              Add to Cart
+              Add to cart
             </button>
             <div class="flex-row-gap-sm">
-              <button type="button" class="btn-action-secondary w-50 justify-content-center" id="pv_btn_buy">Buy Now</button>
+              <button type="button" class="btn-action-secondary w-50 justify-content-center" id="pv_btn_buy">Buy now</button>
               <button type="button" class="btn-action-secondary w-50 justify-content-center" id="pv_btn_wishlist">Wishlist</button>
             </div>
           </div>
 
           {% if is_admin %}
           <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-            <button type="button" class="btn-action-secondary" id="pv_btn_edit">Edit Product</button>
-            <button type="button" class="btn-quiet-icon text-danger small" id="pv_btn_delete" style="font-size: 0.8rem;">Delete Item</button>
+            <button type="button" class="btn-action-secondary" id="pv_btn_edit">Edit product</button>
+            <button type="button" class="btn-quiet-icon text-danger small" id="pv_btn_delete" style="font-size: 0.8rem;">Delete item</button>
           </div>
           {% endif %}
         </div>
@@ -1065,27 +1334,27 @@
 
 <!-- ORDERS POPUP -->
 <div id="ordersModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'ordersModalOverlay')">
-  <div class="shadcn-modal-dialog" style="max-width: 680px;">
+  <div class="shadcn-modal-dialog" style="max-width: 720px;">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order History</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order history</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()">✕</button>
     </div>
     <div class="p-0 overflow-auto">
       <table class="table-frap">
         <thead>
           <tr>
-            <th>Order Ref</th>
+            <th>Order ref</th>
             <th>Date</th>
-            <th>Item Details</th>
+            <th>Item details</th>
             <th>Fulfillment</th>
-            <th class="text-end">Amount</th>
-            <th class="text-end">Slip</th>
+            <th class="money-col-right">Amount</th>
+            <th class="money-col-right">Slip</th>
           </tr>
         </thead>
         <tbody>
           {% for order in my_orders %}
           <tr class="clickable-order-row" onclick="openOrderDetailModal('{{ order.name }}')" style="cursor: pointer;">
-            <td><strong class="font-tabular">{{ order.name }}</strong></td>
+            <td class="order-ref-nowrap"><strong class="font-tabular">{{ order.name }}</strong></td>
             <td class="text-muted small" style="white-space: nowrap;">
               {% if order.creation and order.creation.strftime %}
                 {{ order.creation.strftime('%-d %b %Y') }}
@@ -1107,16 +1376,16 @@
               {% elif order.tracking_status == "Packed" %}
                 <span class="badge-pill-status badge-lowstock">Packed</span>
               {% elif order.docstatus == 1 %}
-                <span class="stock-quiet-text">Approved</span>
+                <span class="badge-pill-status badge-approved">Approved</span>
               {% elif order.docstatus == 2 %}
-                <span class="badge-pill-status badge-outofstock">Rejected</span>
+                <span class="badge-pill-status badge-outofstock">{{ order.tracking_status if order.tracking_status in ["Cancelled", "Rejected"] else "Cancelled" }}</span>
               {% else %}
                 <span class="text-muted small">Pending</span>
               {% endif %}
             </td>
-            <td class="text-end fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
-            <td class="text-end" onclick="event.stopPropagation()">
-              <button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf('{{ order.name }}')" title="Download PDF Tax Invoice">
+            <td class="money-col-right fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
+            <td class="money-col-right" onclick="event.stopPropagation()">
+              <button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf('{{ order.name }}')" title="Download PDF tax invoice" style="margin-left: auto;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
@@ -1138,7 +1407,7 @@
 <div id="orderDetailModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'orderDetailModalOverlay')">
   <div class="shadcn-modal-dialog" style="max-width: 540px;">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order & Shipment Tracking</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order & shipment tracking</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeOrderDetailModal()">✕</button>
     </div>
     
@@ -1153,11 +1422,11 @@
 
       <div class="row align-items-center g-3 p-3 rounded-3 mb-3" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle);">
         <div class="col-8">
-          <div class="small text-muted">AWB / Tracking Number:</div>
+          <div class="small text-muted">AWB / tracking number:</div>
           <div class="fw-bold font-tabular" id="od_tracking_ref" style="color: var(--text-primary);">—</div>
           <div class="small text-muted mt-2">Courier: <span class="fw-semibold" style="color: var(--text-primary);" id="od_courier_name">—</span></div>
           <div class="small text-muted">Item: <span class="fw-semibold" style="color: var(--text-primary);" id="od_item"></span> (<span id="od_qty" class="font-tabular"></span> units)</div>
-          <div class="small text-muted">Total: <span class="fw-bold font-tabular text-end" id="od_total"></span></div>
+          <div class="small text-muted">Total: <span class="fw-bold font-tabular" id="od_total"></span></div>
         </div>
         <div class="col-4 text-center">
           <div style="background: #ffffff; padding: 6px; border-radius: 6px; display: inline-block;" id="od_qrcode"></div>
@@ -1168,24 +1437,46 @@
       {% if is_admin or is_manager %}
       <div class="p-3 mb-3 rounded-2 border" id="admin_milestone_controls" style="background: var(--bg-surface); border-color: var(--border-subtle);">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="small fw-bold text-muted text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.06em;">Warehouse Milestone Update</span>
+          <span class="small fw-bold text-muted" style="font-size: 0.74rem;">Warehouse milestone update</span>
           <span class="badge-pill-status badge-lowstock" style="font-size: 0.65rem;">Staff</span>
         </div>
-        <div class="flex-row-gap-sm">
+        <div class="flex-row-gap-sm flex-wrap">
           <button type="button" class="btn-action-secondary btn-sm" id="btn_step_packed" onclick="advanceOrderStatus('Packed')">
-            Mark Packed
+            Mark packed
           </button>
-          <button type="button" class="btn-action-secondary btn-sm" id="btn_step_dispatched" onclick="promptDispatchDetails()">
-            Mark Dispatched
+          <button type="button" class="btn-action-secondary btn-sm" id="btn_step_dispatched" onclick="toggleInlineDispatchForm()">
+            Mark dispatched
           </button>
           <button type="button" class="btn-action-ink btn-sm" id="btn_step_delivered" onclick="advanceOrderStatus('Delivered')">
-            Mark Delivered
+            Mark delivered
           </button>
+        </div>
+
+        <!-- Inline Dispatch Details Panel (replaces native prompt()) -->
+        <div id="inlineDispatchPanel" class="mt-3 pt-3 border-top" style="display: none;">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">Courier name</label>
+              <input type="text" id="dispatch_courier_input" class="form-control-frap w-100" value="Blue Dart" placeholder="e.g. Blue Dart">
+            </div>
+            <div class="col-6">
+              <label class="form-label small text-muted mb-1">AWB / tracking no.</label>
+              <input type="text" id="dispatch_awb_input" class="form-control-frap w-100" placeholder="AWB-123456">
+            </div>
+          </div>
+          <div class="inline-field-error mb-2" id="dispatchInlineError">Please enter both courier name and tracking number.</div>
+          <div class="flex-row-gap-sm" style="justify-content: flex-end;">
+            <button type="button" class="btn-action-quiet" onclick="toggleInlineDispatchForm(false)">Cancel</button>
+            <button type="button" class="btn-action-ink" onclick="submitInlineDispatch()">Confirm dispatch</button>
+          </div>
         </div>
       </div>
       {% endif %}
 
       <div class="flex-row-gap-sm" style="justify-content: flex-end;">
+        <button type="button" class="btn-action-secondary" id="od_btn_cancel" style="display: none; margin-right: auto; background: rgba(225, 29, 72, 0.12); color: #e11d48 !important; border-color: rgba(225, 29, 72, 0.3);" onclick="cancelPendingOrderFromModal()">
+          Cancel order
+        </button>
         <button type="button" class="btn-action-secondary" onclick="closeOrderDetailModal()">Close</button>
         <button type="button" class="btn-action-ink" id="od_btn_reorder">Reorder</button>
         <button type="button" class="btn-action-secondary" id="od_btn_pdf">Download PDF</button>
@@ -1198,7 +1489,7 @@
 <div id="qrScannerModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'qrScannerModalOverlay')">
   <div class="shadcn-modal-dialog" style="max-width: 400px;">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Scan QR Slip</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Scan QR slip</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeQrScannerModal()">✕</button>
     </div>
     <div class="p-3 text-center">
@@ -1212,7 +1503,7 @@
 <div id="cartModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'cartModalOverlay')">
   <div class="shadcn-modal-dialog">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Shopping Cart</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Shopping cart</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeCartModal()">✕</button>
     </div>
     
@@ -1220,15 +1511,16 @@
       <p class="text-center text-muted small py-4">Loading cart items...</p>
     </div>
 
-    <!-- Context-Aware Destination Details (Disabled when empty) -->
+    <!-- Context-Aware Destination Details -->
     <div class="cart-destination-box" id="cart-destination-container">
       <div class="row g-2">
         <div class="col-12 col-md-6">
-          <label class="form-label small text-secondary fw-semibold mb-1" style="color: var(--text-primary) !important;">Shipping Destination</label>
-          <textarea id="cart_shipping_address" class="form-control-frap w-100" rows="2" placeholder="Delivery address..."></textarea>
+          <label class="form-label small fw-semibold mb-1" style="color: var(--text-primary) !important;">Shipping destination <span class="text-danger">*</span></label>
+          <textarea id="cart_shipping_address" class="form-control-frap w-100" rows="2" placeholder="Delivery address..." oninput="clearCartAddressError()"></textarea>
+          <div class="inline-field-error" id="cartAddressError">Please enter a delivery address before confirming.</div>
         </div>
         <div class="col-12 col-md-6">
-          <label class="form-label small text-secondary fw-semibold mb-1" style="color: var(--text-primary) !important;">Dispatch Notes</label>
+          <label class="form-label small fw-semibold mb-1" style="color: var(--text-primary) !important;">Dispatch notes</label>
           <textarea id="cart_dispatch_notes" class="form-control-frap w-100" rows="2" placeholder="Optional notes..."></textarea>
         </div>
       </div>
@@ -1236,7 +1528,7 @@
 
     <div class="cart-checkout-footer">
       <span class="fw-semibold font-tabular" style="color: var(--text-primary);">Total: <span id="cart-modal-total">₹0.00</span></span>
-      <button type="button" class="btn-action-ink" id="cart-confirm-btn" onclick="checkoutCart()">Confirm Order</button>
+      <button type="button" class="btn-action-ink" id="cart-confirm-btn" onclick="checkoutCart()">Confirm order</button>
     </div>
   </div>
 </div>
@@ -1245,7 +1537,7 @@
 <div id="wishlistModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'wishlistModalOverlay')">
   <div class="shadcn-modal-dialog">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Saved Wishlist</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Saved wishlist</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeWishlistModal()">✕</button>
     </div>
     <div class="p-3 overflow-auto" id="wishlist-modal-body">
@@ -1290,13 +1582,13 @@
 <div id="addItemModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'addItemModalOverlay')">
   <div class="shadcn-modal-dialog" style="max-width: 460px;">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Add New Product</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Add product</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeAddItemModal()">✕</button>
     </div>
     <div class="p-4">
       <div class="mb-3">
-        <label class="form-label small text-muted fw-semibold">Product Name</label>
-        <input type="text" id="add_item_name" class="form-control-frap w-100" placeholder="e.g. Mechanical Keyboard">
+        <label class="form-label small text-muted fw-semibold">Product name</label>
+        <input type="text" id="add_item_name" class="form-control-frap w-100" placeholder="e.g. Mechanical keyboard">
       </div>
       <div class="mb-3">
         <label class="form-label small text-muted fw-semibold">Category</label>
@@ -1313,12 +1605,21 @@
         </div>
       </div>
       <div class="mb-4">
-        <label class="form-label small text-muted fw-semibold">Product Photo</label>
-        <input type="file" id="add_item_image_file" class="form-control-frap w-100" accept="image/*">
+        <label class="form-label small text-muted fw-semibold">Product photo</label>
+        <input type="file" id="add_item_image_file" accept="image/*" style="display: none;" onchange="updateDropZoneLabel(this, 'addDropZoneText')">
+        <div class="file-drop-zone" onclick="document.getElementById('add_item_image_file').click()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="small fw-medium" id="addDropZoneText" style="color: var(--text-primary);">Choose product image</span>
+          <span class="text-muted" style="font-size: 0.72rem;">PNG, JPG or WebP on white background</span>
+        </div>
       </div>
-      <div class="flex-row-gap-sm" style="justify-content: flex-end;">
+      <div class="flex-row-gap-sm mt-4 pt-2" style="justify-content: flex-end;">
         <button type="button" class="btn-action-secondary" onclick="closeAddItemModal()">Cancel</button>
-        <button type="button" class="btn-action-brand" id="btn_add_product" onclick="saveNewStockItem()">Save Item</button>
+        <button type="button" class="btn-action-ink" id="btn_add_product" onclick="saveNewStockItem()">Save product</button>
       </div>
     </div>
   </div>
@@ -1328,13 +1629,13 @@
 <div id="editItemModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'editItemModalOverlay')">
   <div class="shadcn-modal-dialog" style="max-width: 460px;">
     <div class="modal-head">
-      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Edit Product</h5>
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Edit product</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeEditItemModal()">✕</button>
     </div>
     <div class="p-4">
       <input type="hidden" id="edit_item_code">
       <div class="mb-3">
-        <label class="form-label small text-muted fw-semibold">Product Code / SKU</label>
+        <label class="form-label small text-muted fw-semibold">Product code / SKU</label>
         <input type="text" id="edit_item_name_display" class="form-control-frap text-muted w-100 font-tabular" disabled>
       </div>
       <div class="mb-3">
@@ -1347,25 +1648,46 @@
           <input type="number" id="edit_item_rate" class="form-control-frap w-100">
         </div>
         <div class="col-6">
-          <label class="form-label small text-muted fw-semibold">Stock Available</label>
+          <label class="form-label small text-muted fw-semibold">Stock available</label>
           <input type="number" id="edit_item_stock" class="form-control-frap w-100">
         </div>
       </div>
       <div class="mb-4">
-        <label class="form-label small text-muted fw-semibold">Product Photo</label>
+        <label class="form-label small text-muted fw-semibold">Product photo</label>
         <div id="editImagePreviewContainer" class="mb-2" style="display: none;">
-          <img id="editPreviewImageEl" src="" style="height: 60px; width: 60px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-subtle); background: #ffffff;">
+          <img id="editPreviewImageEl" src="" style="height: 60px; width: 60px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border-subtle); background: #ffffff; padding: 3px;">
         </div>
-        <input type="file" id="edit_item_image_file" class="form-control-frap w-100" accept="image/*" onchange="handleEditImagePreview(this)">
+        <input type="file" id="edit_item_image_file" accept="image/*" style="display: none;" onchange="handleEditImagePreview(this)">
+        <div class="file-drop-zone" onclick="document.getElementById('edit_item_image_file').click()">
+          <span class="small fw-medium" id="editDropZoneText" style="color: var(--text-primary);">Replace product image</span>
+          <span class="text-muted" style="font-size: 0.72rem;">Click to upload a new photo</span>
+        </div>
       </div>
-      <div class="flex-row-gap-sm" style="justify-content: flex-end;">
+      <div class="flex-row-gap-sm mt-4 pt-2" style="justify-content: flex-end;">
         <button type="button" class="btn-action-secondary" onclick="closeEditItemModal()">Cancel</button>
-        <button type="button" class="btn-action-ink" id="btn_update_product" onclick="saveEditedStockItem()">Save Changes</button>
+        <button type="button" class="btn-action-ink" id="btn_update_product" onclick="saveEditedStockItem()">Save changes</button>
       </div>
     </div>
   </div>
 </div>
 {% endif %}
+
+<!-- IN-APP CONFIRMATION DIALOG (Replaces native browser confirm()) -->
+<div id="frapConfirmModalOverlay" class="shadcn-modal-overlay" style="z-index: 100050;" onclick="handleModalOverlayClick(event, 'frapConfirmModalOverlay')">
+  <div class="shadcn-modal-dialog" style="max-width: 400px;">
+    <div class="modal-head">
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;" id="frapConfirmTitle">Confirm action</h5>
+      <button type="button" class="btn-quiet-icon" onclick="closeFrapConfirmModal()">✕</button>
+    </div>
+    <div class="p-4">
+      <p class="small mb-4" style="color: var(--text-secondary); line-height: 1.5;" id="frapConfirmMessage">Are you sure?</p>
+      <div class="flex-row-gap-sm" style="justify-content: flex-end;">
+        <button type="button" class="btn-action-secondary" onclick="closeFrapConfirmModal()">Cancel</button>
+        <button type="button" class="btn-action-ink" id="frapConfirmProceedBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 (function loadQrScripts() {
@@ -1384,10 +1706,12 @@
 })();
 
 var currentSelectedCategory = 'ALL';
+var filterLowStockOnly = false;
 var html5QrCodeScanner = null;
 var currentActiveOrderId = null;
+var pvMaxAvailableStock = 1;
+var pendingConfirmCallback = null;
 
-// UNIFIED INDIAN RUPEE FORMATTER (en-IN)
 function formatIndianRupees(val) {
     var num = parseFloat(val || 0);
     return "₹" + num.toLocaleString('en-IN', {
@@ -1400,8 +1724,43 @@ frappe.ready(function() {
     initSharedTheme();
     refreshAgentCounters();
     syncCategoryDropdownFromItems();
+    initLowStockChipCount();
     checkUrlParamsForDirectModal();
 });
+
+function toggleMobileSidebar() {
+    var sb = document.getElementById('frapSidebar');
+    var bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.toggle('open');
+    if (bd) bd.classList.toggle('open');
+}
+
+function closeMobileSidebar() {
+    var sb = document.getElementById('frapSidebar');
+    var bd = document.getElementById('sidebarBackdrop');
+    if (sb) sb.classList.remove('open');
+    if (bd) bd.classList.remove('open');
+}
+
+function showInAppConfirm(title, message, proceedLabel, isDanger, onConfirm) {
+    document.getElementById('frapConfirmTitle').innerText = title;
+    document.getElementById('frapConfirmMessage').innerText = message;
+    var btn = document.getElementById('frapConfirmProceedBtn');
+    btn.innerText = proceedLabel || "Confirm";
+    btn.className = isDanger ? "btn-action-brand" : "btn-action-ink";
+    pendingConfirmCallback = onConfirm;
+    btn.onclick = function() {
+        var cb = pendingConfirmCallback;
+        closeFrapConfirmModal();
+        if (typeof cb === "function") cb();
+    };
+    document.getElementById('frapConfirmModalOverlay').style.display = 'flex';
+}
+
+function closeFrapConfirmModal() {
+    document.getElementById('frapConfirmModalOverlay').style.display = 'none';
+    pendingConfirmCallback = null;
+}
 
 function initSharedTheme() {
     var savedTheme = localStorage.getItem('frapnora_theme') || 'light';
@@ -1423,11 +1782,11 @@ function applyTheme(theme) {
     if (theme === 'dark') {
       if (sun) sun.style.display = 'block';
       if (moon) moon.style.display = 'none';
-      if (textEl) textEl.innerText = "Light Mode";
+      if (textEl) textEl.innerText = "Light mode";
     } else {
       if (sun) sun.style.display = 'none';
       if (moon) moon.style.display = 'block';
-      if (textEl) textEl.innerText = "Dark Mode";
+      if (textEl) textEl.innerText = "Dark mode";
     }
 }
 
@@ -1466,6 +1825,29 @@ function syncCategoryDropdownFromItems() {
     });
 }
 
+function initLowStockChipCount() {
+    var cards = document.querySelectorAll('.catalog-item-wrapper');
+    var lowCount = 0;
+    cards.forEach(function(card) {
+        var stk = parseFloat(card.getAttribute('data-stock') || 0);
+        if (stk > 0 && stk <= 5) lowCount++;
+    });
+
+    var chip = document.getElementById('lowStockFilterChip');
+    var label = document.getElementById('lowStockChipLabel');
+    if (chip && label && lowCount > 0) {
+        label.innerText = "Low stock (" + lowCount + ")";
+        chip.style.display = 'inline-flex';
+    }
+}
+
+function toggleLowStockFilter() {
+    filterLowStockOnly = !filterLowStockOnly;
+    var chip = document.getElementById('lowStockFilterChip');
+    if (chip) chip.classList.toggle('active', filterLowStockOnly);
+    applyCatalogFilters();
+}
+
 function handleCategorySelect(category) {
     currentSelectedCategory = category;
     applyCatalogFilters();
@@ -1478,21 +1860,30 @@ function filterCatalogProducts() {
 function applyCatalogFilters() {
     var query = document.getElementById('catalogSearchInput').value.toLowerCase().trim();
     var cards = document.querySelectorAll('.catalog-item-wrapper');
+    var visibleCount = 0;
 
     cards.forEach(function(card) {
         var title = (card.getAttribute('data-item-title') || '').toLowerCase();
         var code = (card.getAttribute('data-item-name') || '').toLowerCase();
         var cat = card.getAttribute('data-category');
+        var stk = parseFloat(card.getAttribute('data-stock') || 0);
 
         var matchesCategory = (currentSelectedCategory === 'ALL' || cat === currentSelectedCategory);
         var matchesSearch = (title.includes(query) || code.includes(query));
+        var matchesLowStock = (!filterLowStockOnly || (stk > 0 && stk <= 5));
 
-        if (matchesCategory && matchesSearch) {
+        if (matchesCategory && matchesSearch && matchesLowStock) {
             card.style.display = 'block';
+            visibleCount++;
         } else {
             card.style.display = 'none';
         }
     });
+
+    var countEl = document.getElementById('visibleCatalogCount');
+    if (countEl) {
+        countEl.innerText = visibleCount + (visibleCount === 1 ? " item" : " items");
+    }
 }
 
 function updateTrackingStepperUI(status) {
@@ -1533,7 +1924,25 @@ function generateOrderQrCode(targetElementId, codeText, size) {
     }
 }
 
-// QUICK VIEW MODAL
+// QUICK VIEW MODAL & IN-PAGE STEPPER
+function adjustQuickViewQty(delta) {
+    var input = document.getElementById('pv_qty_input');
+    if (!input) return;
+    var val = parseInt(input.value || 1, 10) + delta;
+    if (val < 1) val = 1;
+    if (pvMaxAvailableStock > 0 && val > pvMaxAvailableStock) val = pvMaxAvailableStock;
+    input.value = val;
+}
+
+function clampQuickViewQty() {
+    var input = document.getElementById('pv_qty_input');
+    if (!input) return;
+    var val = parseInt(input.value || 1, 10);
+    if (isNaN(val) || val < 1) val = 1;
+    if (pvMaxAvailableStock > 0 && val > pvMaxAvailableStock) val = pvMaxAvailableStock;
+    input.value = val;
+}
+
 function openProductQuickView(card) {
     var itemCode = card.getAttribute('data-item');
     var itemName = card.getAttribute('data-name');
@@ -1541,6 +1950,10 @@ function openProductQuickView(card) {
     var stock = parseFloat(card.getAttribute('data-stock') || 0);
     var category = card.getAttribute('data-category') || 'Uncategorized';
     var image = card.getAttribute('data-image');
+
+    pvMaxAvailableStock = Math.floor(stock);
+    var qtyInput = document.getElementById('pv_qty_input');
+    if (qtyInput) qtyInput.value = 1;
 
     document.getElementById('pv_modal_heading').innerText = itemName;
     document.getElementById('pv_item_title').innerText = itemName;
@@ -1558,28 +1971,40 @@ function openProductQuickView(card) {
     generateOrderQrCode('pv_item_qr', productDirectUrl, 75);
 
     var badgeContainer = document.getElementById('pv_item_badge');
-    if (stock <= 0) {
-        badgeContainer.innerHTML = '<span class="badge-pill-status badge-outofstock">Out of Stock</span>';
-    } else if (stock <= 5) {
-        badgeContainer.innerHTML = '<span class="badge-pill-status badge-lowstock font-tabular">Low: ' + stock + ' remaining</span>';
-    } else {
-        badgeContainer.innerHTML = '<span class="stock-quiet-text font-tabular">' + stock + ' units available</span>';
-    }
-
+    var qtySection = document.getElementById('pv_qty_section');
     var btnBuy = document.getElementById('pv_btn_buy');
     var btnCart = document.getElementById('pv_btn_cart');
     var btnWishlist = document.getElementById('pv_btn_wishlist');
 
+    if (stock <= 0) {
+        badgeContainer.innerHTML = '<span class="badge-pill-status badge-outofstock">Out of stock</span>';
+        if (qtySection) qtySection.style.display = 'none';
+        if (btnCart) btnCart.disabled = true;
+        if (btnBuy) btnBuy.disabled = true;
+    } else if (stock <= 5) {
+        badgeContainer.innerHTML = '<span class="badge-pill-status badge-lowstock font-tabular">Only ' + Math.floor(stock) + ' left</span>';
+        if (qtySection) qtySection.style.display = 'block';
+        if (btnCart) btnCart.disabled = false;
+        if (btnBuy) btnBuy.disabled = false;
+    } else {
+        badgeContainer.innerHTML = '<span class="stock-quiet-text font-tabular">' + Math.floor(stock) + ' units available</span>';
+        if (qtySection) qtySection.style.display = 'block';
+        if (btnCart) btnCart.disabled = false;
+        if (btnBuy) btnBuy.disabled = false;
+    }
+
     if (btnBuy) {
         btnBuy.onclick = function() {
+            var chosenQty = parseInt((document.getElementById('pv_qty_input') || {}).value || 1, 10);
             closeProductQuickView();
-            executeAddToCart(itemCode, itemName, stock, true);
+            executeAddToCart(itemCode, itemName, stock, chosenQty, true);
         };
     }
     if (btnCart) {
         btnCart.onclick = function() {
+            var chosenQty = parseInt((document.getElementById('pv_qty_input') || {}).value || 1, 10);
             closeProductQuickView();
-            executeAddToCart(itemCode, itemName, stock, false);
+            executeAddToCart(itemCode, itemName, stock, chosenQty, false);
         };
     }
     if (btnWishlist) {
@@ -1622,6 +2047,8 @@ function closeProductQuickView() {
 // ORDER DETAIL & TRACKING MODAL
 function openOrderDetailModal(orderId) {
     currentActiveOrderId = orderId;
+    toggleInlineDispatchForm(false);
+
     frappe.call({
         method: "stock_flow.api.get_order_tracking",
         args: { order_id: orderId },
@@ -1639,6 +2066,13 @@ function openOrderDetailModal(orderId) {
                 
                 var orderDirectUrl = window.location.origin + "/frapnora?order=" + encodeURIComponent(o.name);
                 generateOrderQrCode('od_qrcode', orderDirectUrl, 80);
+
+                var btnCancel = document.getElementById('od_btn_cancel');
+                if (btnCancel) {
+                    var currentStatus = o.tracking_status || (o.docstatus == 1 ? "Approved" : "Pending");
+                    var isPending = (Number(o.docstatus || 0) === 0 && currentStatus === "Pending");
+                    btnCancel.style.display = isPending ? "inline-flex" : "none";
+                }
 
                 var btnReorder = document.getElementById('od_btn_reorder');
                 if (btnReorder) {
@@ -1682,12 +2116,34 @@ function advanceOrderStatus(nextStatus, courier, awb) {
     });
 }
 
-function promptDispatchDetails() {
-    var courier = prompt("Courier Name (e.g., Blue Dart, Delhivery, DTDC):", "Blue Dart");
-    if (!courier) return;
-    var awb = prompt("AWB / Tracking Number:", "AWB-" + Math.floor(100000 + Math.random() * 900000));
-    if (!awb) return;
-    advanceOrderStatus("Dispatched", courier.trim(), awb.trim());
+function toggleInlineDispatchForm(forceState) {
+    var panel = document.getElementById('inlineDispatchPanel');
+    var err = document.getElementById('dispatchInlineError');
+    if (!panel) return;
+    if (err) err.style.display = 'none';
+
+    var show = (typeof forceState === "boolean") ? forceState : (panel.style.display === 'none');
+    panel.style.display = show ? 'block' : 'none';
+    if (show) {
+        var awbEl = document.getElementById('dispatch_awb_input');
+        if (awbEl && !awbEl.value) {
+            awbEl.value = "AWB-" + Math.floor(100000 + Math.random() * 900000);
+        }
+    }
+}
+
+function submitInlineDispatch() {
+    var courier = (document.getElementById('dispatch_courier_input').value || '').trim();
+    var awb = (document.getElementById('dispatch_awb_input').value || '').trim();
+    var err = document.getElementById('dispatchInlineError');
+
+    if (!courier || !awb) {
+        if (err) err.style.display = 'block';
+        return;
+    }
+    if (err) err.style.display = 'none';
+    toggleInlineDispatchForm(false);
+    advanceOrderStatus("Dispatched", courier, awb);
 }
 
 function openQrScannerModal() {
@@ -1722,7 +2178,7 @@ function openQrScannerModal() {
             },
             function() {}
         ).catch(function(err) {
-            console.error("Camera access error:", err);
+            frappe.show_alert({message: "Camera permission unavailable.", indicator: "orange"}, 4);
         });
     }
 }
@@ -1738,28 +2194,65 @@ function closeQrScannerModal() {
 }
 
 function approveOrder(orderId) {
-    if (!confirm("Approve order " + orderId + "?")) return;
-    frappe.call({
-        method: "stock_flow.api.approve_stock_order",
-        args: { order_id: orderId },
-        callback: function(r) {
-            if (!r.exc) location.reload();
+    showInAppConfirm(
+        "Approve order",
+        "Approve order " + orderId + " and notify the requesting agent?",
+        "Approve",
+        false,
+        function() {
+            frappe.call({
+                method: "stock_flow.api.approve_stock_order",
+                args: { order_id: orderId },
+                callback: function(r) {
+                    if (!r.exc) location.reload();
+                }
+            });
         }
-    });
+    );
 }
 
 function rejectOrder(orderId) {
-    if (!confirm("Reject order " + orderId + "?")) return;
-    frappe.call({
-        method: "stock_flow.api.reject_stock_order",
-        args: { order_id: orderId },
-        callback: function(r) {
-            if (!r.exc) location.reload();
+    showInAppConfirm(
+        "Reject order",
+        "Reject order " + orderId + " and return deducted units back to stock?",
+        "Reject order",
+        true,
+        function() {
+            frappe.call({
+                method: "stock_flow.api.reject_stock_order",
+                args: { order_id: orderId },
+                callback: function(r) {
+                    if (!r.exc) location.reload();
+                }
+            });
         }
-    });
+    );
 }
 
-// REVENUE MODAL & NUMBERS (INDIAN FORMATTING)
+function cancelPendingOrderFromModal() {
+    if (!currentActiveOrderId) return;
+    var orderId = currentActiveOrderId;
+    showInAppConfirm(
+        "Cancel pending order",
+        "Cancel order " + orderId + " and restore reserved units back to stock?",
+        "Cancel order",
+        true,
+        function() {
+            frappe.call({
+                method: "stock_flow.api.cancel_pending_order",
+                args: { order_id: orderId },
+                callback: function(r) {
+                    if (!r.exc) {
+                        closeOrderDetailModal();
+                        location.reload();
+                    }
+                }
+            });
+        }
+    );
+}
+
+// REVENUE MODAL
 function openRevenueModal() {
     var modal = document.getElementById('revenueModalOverlay');
     if (modal) { 
@@ -1782,7 +2275,7 @@ function loadRevenueDetails() {
         callback: function(r) {
             if (r.message && r.message.length > 0) {
                 var totalAll = 0;
-                var html = '<table class="table-frap m-0"><thead><tr><th>Agent</th><th class="text-center">Orders</th><th class="text-end">Revenue</th></tr></thead><tbody>';
+                var html = '<table class="table-frap m-0"><thead><tr><th>Agent</th><th class="text-center">Orders</th><th class="money-col-right">Revenue</th></tr></thead><tbody>';
                 
                 r.message.forEach(function(row) {
                     var rev = parseFloat(row.total_revenue || 0);
@@ -1790,7 +2283,7 @@ function loadRevenueDetails() {
                     html += `<tr>
                         <td><strong>${row.agent_name || row.agent_email}</strong></td>
                         <td class="text-center font-tabular">${row.total_orders}</td>
-                        <td class="text-end fw-semibold font-tabular" style="color: var(--accent-green);">${formatIndianRupees(rev)}</td>
+                        <td class="money-col-right fw-semibold font-tabular" style="color: var(--accent-green);">${formatIndianRupees(rev)}</td>
                     </tr>`;
                 });
                 html += '</tbody></table>';
@@ -1807,7 +2300,7 @@ function loadRevenueDetails() {
     });
 }
 
-// RELIABLE BADGE REFRESH
+// BADGE REFRESH
 function refreshAgentCounters() {
     frappe.call({
         method: "stock_flow.api.get_agent_cart",
@@ -1834,6 +2327,7 @@ function refreshAgentCounters() {
 }
 
 function openCartModal() {
+    clearCartAddressError();
     var modal = document.getElementById('cartModalOverlay');
     if (modal) { modal.style.display = 'flex'; loadCartItems(); }
 }
@@ -1881,7 +2375,12 @@ function handleModalOverlayClick(event, overlayId) {
     }
 }
 
-// CART ITEMS & EMPTY STATE
+function clearCartAddressError() {
+    var err = document.getElementById('cartAddressError');
+    if (err) err.style.display = 'none';
+}
+
+// CART ITEMS & IN-LINE STEPPER
 function loadCartItems() {
     frappe.call({
         method: "stock_flow.api.get_agent_cart",
@@ -1916,18 +2415,28 @@ function loadCartItems() {
             if (addrInput) addrInput.disabled = false;
             if (notesInput) notesInput.disabled = false;
 
-            var html = '<table class="table-frap m-0"><thead><tr><th>Item</th><th class="text-center">Qty</th><th class="text-end">Total</th><th class="text-end">Action</th></tr></thead><tbody>';
+            var html = '<table class="table-frap m-0"><thead><tr><th>Item</th><th class="text-center">Qty</th><th class="money-col-right">Total</th><th class="money-col-right">Action</th></tr></thead><tbody>';
             var grandTotal = 0;
 
             r.message.forEach(function(item) {
-                var lineTotal = item.quantity * item.rate;
+                var qty = parseInt(item.quantity || 1, 10);
+                var lineTotal = qty * parseFloat(item.rate || 0);
                 grandTotal += lineTotal;
-                var thumb = item.image ? `<img src="${item.image}" style="width: 28px; height: 28px; object-fit: contain; background: #fff; border-radius: 4px; border: 1px solid var(--border-subtle); margin-right: 8px;">` : '';
+                var thumb = item.image 
+                    ? `<img src="${item.image}" class="line-thumb-square" alt="">` 
+                    : `<div class="line-thumb-placeholder">SKU</div>`;
+
                 html += `<tr>
                     <td><div class="d-flex align-items-center">${thumb}<strong>${item.item_name}</strong></div></td>
-                    <td class="text-center font-tabular">${item.quantity}</td>
-                    <td class="text-end font-tabular fw-semibold">${formatIndianRupees(lineTotal)}</td>
-                    <td class="text-end"><button type="button" class="btn-action-quiet" onclick="removeFromCart('${item.name}')">Remove</button></td>
+                    <td class="text-center">
+                      <div class="qty-stepper-wrap">
+                        <button type="button" class="qty-stepper-btn" style="width: 24px; height: 24px;" onclick="changeCartRowQty('${item.name}', ${qty - 1})">−</button>
+                        <span class="px-2 small fw-semibold font-tabular">${qty}</span>
+                        <button type="button" class="qty-stepper-btn" style="width: 24px; height: 24px;" onclick="changeCartRowQty('${item.name}', ${qty + 1})">+</button>
+                      </div>
+                    </td>
+                    <td class="money-col-right font-tabular fw-semibold">${formatIndianRupees(lineTotal)}</td>
+                    <td class="money-col-right"><button type="button" class="btn-action-quiet" onclick="removeFromCart('${item.name}')">Remove</button></td>
                 </tr>`;
             });
             html += '</tbody></table>';
@@ -1937,18 +2446,28 @@ function loadCartItems() {
     });
 }
 
-function executeAddToCart(itemCode, itemName, availableStock, openCartAfterwards) {
+function changeCartRowQty(cartRowName, newQty) {
+    frappe.call({
+        method: "stock_flow.api.update_agent_cart_quantity",
+        args: { name: cartRowName, quantity: newQty },
+        callback: function(r) {
+            if (!r.exc) {
+                loadCartItems();
+                refreshAgentCounters();
+            }
+        }
+    });
+}
+
+function executeAddToCart(itemCode, itemName, availableStock, requestedQty, openCartAfterwards) {
     if (availableStock <= 0) { 
         frappe.show_alert({message: itemName + " is currently out of stock.", indicator: "red"}, 4); 
         return; 
     }
-    
-    var qty = prompt("Enter quantity for " + itemName + " (Available: " + availableStock + "):", "1");
-    if (!qty) return;
-    
-    var parsedQty = parseFloat(qty);
+
+    var parsedQty = parseInt(requestedQty || 1, 10);
     if (isNaN(parsedQty) || parsedQty <= 0 || parsedQty > availableStock) {
-        frappe.show_alert({message: "Invalid quantity. Maximum available: " + availableStock, indicator: "red"}, 4);
+        frappe.show_alert({message: "Invalid quantity. Maximum available: " + Math.floor(availableStock), indicator: "red"}, 4);
         return;
     }
 
@@ -1963,7 +2482,7 @@ function executeAddToCart(itemCode, itemName, availableStock, openCartAfterwards
                 if (openCartAfterwards) {
                     openCartModal();
                 } else {
-                    frappe.show_alert({message: "Added " + parsedQty + "x to cart", indicator: "green"}, 4);
+                    frappe.show_alert({message: "Added " + parsedQty + "× " + itemName + " to cart", indicator: "green"}, 4);
                 }
             }
         }
@@ -1981,26 +2500,40 @@ function removeFromCart(name) {
 }
 
 function checkoutCart() {
-    var shippingAddress = (document.getElementById('cart_shipping_address') ? document.getElementById('cart_shipping_address').value : '').trim();
+    var addrEl = document.getElementById('cart_shipping_address');
+    var shippingAddress = (addrEl ? addrEl.value : '').trim();
     var dispatchNotes = (document.getElementById('cart_dispatch_notes') ? document.getElementById('cart_dispatch_notes').value : '').trim();
 
-    if (!confirm("Confirm order placement for all items in your cart?")) return;
+    if (!shippingAddress) {
+        var err = document.getElementById('cartAddressError');
+        if (err) err.style.display = 'block';
+        if (addrEl) addrEl.focus();
+        return;
+    }
 
-    frappe.call({
-        method: "stock_flow.api.checkout_agent_cart",
-        args: { shipping_address: shippingAddress, dispatch_notes: dispatchNotes },
-        freeze: true,
-        freeze_message: "Placing your order...",
-        callback: function(r) {
-            if (!r.exc) { 
-                frappe.show_alert({message: "Order placed successfully!", indicator: "green"}, 4);
-                setTimeout(function() { location.reload(); }, 600);
-            }
+    showInAppConfirm(
+        "Confirm order",
+        "Submit this order for approval and dispatch?",
+        "Confirm order",
+        false,
+        function() {
+            frappe.call({
+                method: "stock_flow.api.checkout_agent_cart",
+                args: { shipping_address: shippingAddress, dispatch_notes: dispatchNotes },
+                freeze: true,
+                freeze_message: "Placing your order...",
+                callback: function(r) {
+                    if (!r.exc) { 
+                        frappe.show_alert({message: "Order placed successfully!", indicator: "green"}, 4);
+                        setTimeout(function() { location.reload(); }, 600);
+                    }
+                }
+            });
         }
-    });
+    );
 }
 
-// WISHLIST WITH THUMBNAILS & BALANCED ACTION BUTTONS
+// WISHLIST
 function loadWishlistItems() {
     frappe.call({
         method: "stock_flow.api.get_agent_wishlist",
@@ -2013,11 +2546,11 @@ function loadWishlistItems() {
                 return;
             }
 
-            var html = '<table class="table-frap m-0"><thead><tr><th>Item</th><th class="text-end">Rate</th><th class="text-end">Action</th></tr></thead><tbody>';
+            var html = '<table class="table-frap m-0"><thead><tr><th>Item</th><th class="money-col-right">Rate</th><th class="money-col-right">Action</th></tr></thead><tbody>';
             r.message.forEach(function(item) {
                 var thumb = item.image 
-                    ? `<img src="${item.image}" style="width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 6px; border: 1px solid var(--border-subtle); margin-right: 10px;">` 
-                    : `<div style="width: 36px; height: 36px; background: var(--bg-surface-elevated); border-radius: 6px; border: 1px solid var(--border-subtle); margin-right: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-muted);">SKU</div>`;
+                    ? `<img src="${item.image}" class="line-thumb-square" alt="">` 
+                    : `<div class="line-thumb-placeholder">SKU</div>`;
 
                 html += `<tr>
                     <td>
@@ -2026,10 +2559,10 @@ function loadWishlistItems() {
                         <strong>${item.item_name}</strong>
                       </div>
                     </td>
-                    <td class="text-end font-tabular fw-semibold">${formatIndianRupees(item.rate)}</td>
-                    <td class="text-end">
+                    <td class="money-col-right font-tabular fw-semibold">${formatIndianRupees(item.rate)}</td>
+                    <td class="money-col-right">
                         <div class="flex-row-gap-sm" style="justify-content: flex-end;">
-                          <button type="button" class="btn-action-ink" style="padding: 4px 10px; font-size: 0.76rem;" onclick="moveToCartFromWishlist('${item.item_code}', '${item.name}')">Move to Cart</button>
+                          <button type="button" class="btn-action-ink" style="padding: 4px 10px; font-size: 0.76rem;" onclick="moveToCartFromWishlist('${item.item_code}', '${item.name}')">Move to cart</button>
                           <button type="button" class="btn-action-quiet" style="padding: 4px 10px; font-size: 0.76rem;" onclick="removeFromWishlist('${item.name}')">Remove</button>
                         </div>
                     </td>
@@ -2086,11 +2619,21 @@ function reorderPreviousItem(itemCode, quantity) {
             if (!r.exc) {
                 refreshAgentCounters();
                 closeOrderDetailModal();
-                frappe.show_alert({message: quantity + "x " + itemCode + " added to your cart!", indicator: "green"}, 4);
+                frappe.show_alert({message: quantity + "× " + itemCode + " added to your cart!", indicator: "green"}, 4);
                 openCartModal();
             }
         }
     });
+}
+
+function updateDropZoneLabel(input, targetTextId) {
+    var el = document.getElementById(targetTextId);
+    if (!el) return;
+    if (input.files && input.files[0]) {
+        el.innerText = input.files[0].name;
+    } else {
+        el.innerText = "Choose product image";
+    }
 }
 
 function openEditModalDirect(itemCode, rate, stock, image, category) {
@@ -2100,6 +2643,8 @@ function openEditModalDirect(itemCode, rate, stock, image, category) {
     document.getElementById('edit_item_rate').value = rate;
     document.getElementById('edit_item_stock').value = stock;
     document.getElementById('edit_item_image_file').value = "";
+    var dropText = document.getElementById('editDropZoneText');
+    if (dropText) dropText.innerText = "Replace product image";
 
     var previewContainer = document.getElementById('editImagePreviewContainer');
     var previewImg = document.getElementById('editPreviewImageEl');
@@ -2115,6 +2660,7 @@ function openEditModalDirect(itemCode, rate, stock, image, category) {
 }
 
 function handleEditImagePreview(input) {
+    updateDropZoneLabel(input, 'editDropZoneText');
     if (input.files && input.files[0]) {
         var reader = new FileReader();
         reader.onload = function(e) {
@@ -2133,7 +2679,7 @@ function saveNewStockItem() {
     var fileInput = document.getElementById('add_item_image_file');
 
     if (!name || rate === "" || stock === "") {
-        frappe.show_alert({message: "Please enter Name, Price, and Stock.", indicator: "red"}, 4);
+        frappe.show_alert({message: "Please enter name, price, and stock.", indicator: "red"}, 4);
         return;
     }
 
@@ -2157,7 +2703,7 @@ function saveNewStockItem() {
                 createStockItemCall(name, category, rate, stock, data.message.file_url);
             } else {
                 frappe.show_alert({message: "Image upload failed.", indicator: "red"}, 4);
-                if (addBtn) { addBtn.disabled = false; addBtn.innerText = "Save Item"; }
+                if (addBtn) { addBtn.disabled = false; addBtn.innerText = "Save product"; }
             }
         });
     } else {
@@ -2171,7 +2717,7 @@ function createStockItemCall(name, category, rate, stock, imageUrl) {
         args: { item_name: name, category: category, rate: parseFloat(rate), current_stock: parseFloat(stock), image_url: imageUrl },
         callback: function(r) {
             if (!r.exc) location.reload();
-            else { var b = document.getElementById('btn_add_product'); if(b) { b.disabled = false; b.innerText = "Save Item"; } }
+            else { var b = document.getElementById('btn_add_product'); if(b) { b.disabled = false; b.innerText = "Save product"; } }
         }
     });
 }
@@ -2184,7 +2730,7 @@ function saveEditedStockItem() {
     var fileInput = document.getElementById('edit_item_image_file');
 
     if (!itemCode || newRate === "" || newStock === "") {
-        frappe.show_alert({message: "Price and Stock are required.", indicator: "red"}, 4);
+        frappe.show_alert({message: "Price and stock are required.", indicator: "red"}, 4);
         return;
     }
 
@@ -2225,18 +2771,25 @@ function submitItemUpdate(itemCode, rate, stock, imageUrl, category) {
         },
         callback: function(r) {
             if (!r.exc) location.reload();
-            else { var b = document.getElementById('btn_update_product'); if(b) { b.disabled = false; b.innerText = "Save Changes"; } }
+            else { var b = document.getElementById('btn_update_product'); if(b) { b.disabled = false; b.innerText = "Save changes"; } }
         }
     });
 }
 
 function deleteProduct(itemCode) {
-    if (!confirm("Delete product '" + itemCode + "'?")) return;
-    frappe.call({
-        method: "stock_flow.api.delete_stock_item",
-        args: { item_code: itemCode },
-        callback: function(r) { if (!r.exc) location.reload(); }
-    });
+    showInAppConfirm(
+        "Delete product",
+        "Remove '" + itemCode + "' from the catalog? This cannot be undone.",
+        "Delete product",
+        true,
+        function() {
+            frappe.call({
+                method: "stock_flow.api.delete_stock_item",
+                args: { item_code: itemCode },
+                callback: function(r) { if (!r.exc) location.reload(); }
+            });
+        }
+    );
 }
 
 function downloadOrderPdf(orderId) {

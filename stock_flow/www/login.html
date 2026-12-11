@@ -25,8 +25,8 @@
     --border-subtle: #374151;
     --border-strong: #4b5563;
     --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
+    --text-secondary: #cbd5e1;
+    --text-muted: #9ca3af;
     color-scheme: dark;
   }
 
@@ -122,7 +122,6 @@
     border-color: var(--border-strong);
   }
 
-  /* STRENGTHENED BORDER & SHADOW */
   .login-card {
     width: 100%;
     max-width: 390px;
@@ -148,7 +147,7 @@
 
   .login-sub-text {
     font-size: 0.84rem;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     margin: 0;
   }
 
@@ -164,6 +163,23 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+
+  .forgot-pwd-trigger {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+
+  .forgot-pwd-trigger:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
   }
 
   .password-input-wrap {
@@ -189,7 +205,6 @@
     box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
   }
 
-  /* STRICT AUTOFILL COLOR OVERRIDES */
   .input-control-custom:-webkit-autofill,
   .input-control-custom:-webkit-autofill:hover, 
   .input-control-custom:-webkit-autofill:focus {
@@ -234,12 +249,29 @@
     opacity: 0.92;
   }
 
+  .btn-submit-login:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
   .login-alert-box {
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: rgba(225, 29, 72, 0.1);
-    border: 1px solid rgba(225, 29, 72, 0.25);
-    color: var(--accent-brand);
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: rgba(225, 29, 72, 0.12);
+    border: 1px solid rgba(225, 29, 72, 0.3);
+    color: #f43f5e;
+    font-size: 0.8rem;
+    text-align: center;
+    margin-top: 14px;
+    display: none;
+  }
+
+  .login-info-box {
+    padding: 9px 12px;
+    border-radius: 7px;
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
     font-size: 0.8rem;
     text-align: center;
     margin-top: 14px;
@@ -274,24 +306,24 @@
 
   <div class="login-card">
     <div class="login-card-header">
-      <h1 class="login-title-text">Sign In</h1>
+      <h1 class="login-title-text">Sign in</h1>
       <p class="login-sub-text">Enter credentials to access inventory</p>
     </div>
 
     <form id="loginForm" onsubmit="handleFrappeLogin(event)">
       <div class="form-group-item">
-        <label class="form-label-custom" for="login_user">Email or Username</label>
+        <label class="form-label-custom" for="login_user">Email or username</label>
         <input type="text" id="login_user" class="input-control-custom" placeholder="name@company.com" required autocomplete="username">
       </div>
 
       <div class="form-group-item">
         <div class="form-label-custom">
           <span>Password</span>
-          <a href="javascript:alert('Please reach out to your administrator to reset access credentials.');" style="color: var(--text-muted); font-size: 0.76rem; text-decoration: none;">Forgot password?</a>
+          <button type="button" class="forgot-pwd-trigger" onclick="showForgotPasswordNotice()">Forgot password?</button>
         </div>
         <div class="password-input-wrap">
           <input type="password" id="login_password" class="input-control-custom" placeholder="••••••••" required autocomplete="current-password">
-          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility()" title="Show/Hide Password">
+          <button type="button" class="btn-toggle-pwd" onclick="togglePasswordVisibility()" title="Show or hide password">
             <svg id="eyeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
               <circle cx="12" cy="12" r="3"></circle>
@@ -301,15 +333,16 @@
       </div>
 
       <button type="submit" class="btn-submit-login" id="btnLoginSubmit">
-        Sign In
+        Sign in
       </button>
 
       <div id="loginAlertBox" class="login-alert-box"></div>
+      <div id="loginInfoBox" class="login-info-box"></div>
     </form>
   </div>
 
   <div class="login-footer-strip">
-    Authorized Personnel Only
+    Authorized personnel only
   </div>
 
 </div>
@@ -345,16 +378,28 @@ function togglePasswordVisibility() {
   field.type = (field.type === "password") ? "text" : "password";
 }
 
+function showForgotPasswordNotice() {
+  var alertBox = document.getElementById('loginAlertBox');
+  var infoBox = document.getElementById('loginInfoBox');
+  if (alertBox) alertBox.style.display = 'none';
+  if (infoBox) {
+    infoBox.innerText = "Please contact your system administrator to reset your access credentials.";
+    infoBox.style.display = 'block';
+  }
+}
+
 function handleFrappeLogin(e) {
   e.preventDefault();
   var usr = document.getElementById('login_user').value.trim();
   var pwd = document.getElementById('login_password').value;
   var btn = document.getElementById('btnLoginSubmit');
   var alertBox = document.getElementById('loginAlertBox');
+  var infoBox = document.getElementById('loginInfoBox');
 
   btn.disabled = true;
   btn.innerText = "Signing in...";
   alertBox.style.display = "none";
+  if (infoBox) infoBox.style.display = "none";
 
   frappe.call({
     method: "login",
@@ -364,14 +409,14 @@ function handleFrappeLogin(e) {
         window.location.href = "/frapnora";
       } else {
         btn.disabled = false;
-        btn.innerText = "Sign In";
+        btn.innerText = "Sign in";
         alertBox.innerText = "Invalid credentials. Please verify your details.";
         alertBox.style.display = "block";
       }
     },
     error: function() {
       btn.disabled = false;
-      btn.innerText = "Sign In";
+      btn.innerText = "Sign in";
       alertBox.innerText = "Login failed. Check server status or credentials.";
       alertBox.style.display = "block";
     }

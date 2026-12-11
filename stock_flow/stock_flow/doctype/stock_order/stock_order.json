@@ -20,7 +20,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Item",
-   "options": "Stock item",
+   "options": "Stock Item",
    "reqd": 1
   },
   {
@@ -95,6 +95,13 @@
    "role": "System Manager",
    "share": 1,
    "write": 1
+  },
+  {
+   "role": "Support Agent",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1
   }
  ],
  "row_format": "Dynamic",

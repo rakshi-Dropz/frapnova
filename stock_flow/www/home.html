@@ -15,6 +15,7 @@
     --text-muted: #6b7280;
     --accent-brand: #e11d48;
     --accent-brand-hover: #be123c;
+    --accent-green: #059669;
     color-scheme: light;
   }
 
@@ -25,8 +26,8 @@
     --border-subtle: #2d3748;
     --border-strong: #4a5568;
     --text-primary: #f9fafb;
-    --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
+    --text-secondary: #cbd5e1;
+    --text-muted: #9ca3af;
     color-scheme: dark;
   }
 
@@ -65,7 +66,6 @@
     letter-spacing: -0.02em;
   }
 
-  /* CUSTOM FLEX SPACING UTILITIES (REPLACES BOOTSTRAP GAP) */
   .flex-row-gap-sm { display: flex; align-items: center; }
   .flex-row-gap-sm > * + * { margin-left: 8px; }
 
@@ -161,13 +161,35 @@
   /* HERO */
   .landing-hero-container {
     max-width: 840px;
-    margin: 80px auto 48px auto;
+    margin: 64px auto 44px auto;
     padding: 0 24px;
     text-align: center;
   }
 
+  .hero-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 14px;
+    border-radius: 9999px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+
+  .hero-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--accent-green);
+    display: inline-block;
+  }
+
   .hero-heading {
-    font-size: 3.2rem;
+    font-size: 3.1rem;
     font-weight: 700;
     color: var(--text-primary);
     line-height: 1.15;
@@ -176,10 +198,10 @@
   }
 
   .hero-description {
-    font-size: 1.1rem;
+    font-size: 1.08rem;
     color: var(--text-secondary);
     max-width: 620px;
-    margin: 0 auto 36px auto;
+    margin: 0 auto 32px auto;
     line-height: 1.55;
   }
 
@@ -189,13 +211,14 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 20px;
     max-width: 1040px;
-    margin: 40px auto 100px auto;
+    margin: 36px auto 88px auto;
     padding: 0 24px;
   }
 
   @media (max-width: 850px) {
+    .brand-nav-header { padding: 14px 20px; }
     .features-grid { grid-template-columns: 1fr; }
-    .hero-heading { font-size: 2.3rem; }
+    .hero-heading { font-size: 2.25rem; }
   }
 
   .feature-card {
@@ -248,12 +271,17 @@
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
       </svg>
     </button>
-    <a href="/login" class="btn-secondary-action">Sign In</a>
+    <a href="/login" class="btn-secondary-action">Sign in</a>
   </div>
 </div>
 
 <main>
   <div class="landing-hero-container">
+    <div class="hero-status-pill">
+      <span class="hero-status-dot"></span>
+      <span>Inventory &amp; dispatch operations</span>
+    </div>
+
     <h1 class="hero-heading">Track stock, approve orders, and follow dispatch in one place.</h1>
     
     <p class="hero-description">
@@ -262,7 +290,7 @@
 
     <div style="display: flex; justify-content: center;">
       <a href="/frapnora" class="btn-primary-action">
-        <span style="margin-right: 8px;">Enter Portal</span>
+        <span style="margin-right: 8px;">Enter portal</span>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="5" y1="12" x2="19" y2="12"></line>
           <polyline points="12 5 19 12 12 19"></polyline>
@@ -280,13 +308,12 @@
           <line x1="12" y1="22.08" x2="12" y2="12"></line>
         </svg>
       </div>
-      <h3 class="feature-title">Stock Catalog</h3>
-      <p class="feature-desc">Real-time inventory levels, instant category filtering, and configurable threshold alerts.</p>
+      <h3 class="feature-title">Stock catalog</h3>
+      <p class="feature-desc">Real-time inventory levels, instant category filtering, and low-stock threshold visibility.</p>
     </div>
 
     <div class="feature-card">
       <div class="feature-icon-box">
-        <!-- TRUCK DISPATCH SVG INSTEAD OF BRIEFCASE -->
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="1" y="3" width="15" height="13"></rect>
           <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
@@ -294,13 +321,12 @@
           <circle cx="18.5" cy="18.5" r="2.5"></circle>
         </svg>
       </div>
-      <h3 class="feature-title">Fulfillment Pipeline</h3>
+      <h3 class="feature-title">Fulfillment pipeline</h3>
       <p class="feature-desc">Structured checkout with shipping destinations, dispatch notes, and manager approval queues.</p>
     </div>
 
     <div class="feature-card">
       <div class="feature-icon-box">
-        <!-- SCAN FRAME / VIEWFINDER SVG INSTEAD OF 2x2 GRID -->
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
           <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
@@ -309,8 +335,8 @@
           <line x1="7" y1="12" x2="17" y2="12"></line>
         </svg>
       </div>
-      <h3 class="feature-title">QR Dispatch Tracking</h3>
-      <p class="feature-desc">Scan-to-order item lookup and milestone progression on printed order slips using integrated camera scanning.</p>
+      <h3 class="feature-title">QR dispatch tracking</h3>
+      <p class="feature-desc">Scan-to-order item lookup and milestone progression on printed order slips using camera scanning.</p>
     </div>
   </div>
 </main>
