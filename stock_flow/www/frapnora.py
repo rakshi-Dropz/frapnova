@@ -1,6 +1,8 @@
 import frappe
 from frappe.utils import flt
 
+no_cache = 1
+
 def get_context(context):
     user = frappe.session.user
     if user == "Guest":
