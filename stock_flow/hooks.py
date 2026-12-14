@@ -19,8 +19,11 @@ website_route_rules = [
     {"from_route": "/frapnora", "to_route": "frapnora"},
 ]
 
-# Post-login destination for authenticated users
-login_redirect_url = "/frapnora"
+# Role-based default landing pages after login
+role_home_page = {
+    "Stock Manager": "frapnora",
+    "Support Agent": "frapnora",
+}
 
 # Scheduled Tasks
 # ---------------
