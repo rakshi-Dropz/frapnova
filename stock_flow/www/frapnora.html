@@ -1334,13 +1334,37 @@
 
 <!-- ORDERS POPUP -->
 <div id="ordersModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'ordersModalOverlay')">
-  <div class="shadcn-modal-dialog" style="max-width: 720px;">
+  <div class="shadcn-modal-dialog" style="max-width: 780px;">
     <div class="modal-head">
       <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order history</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()">✕</button>
     </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 18px; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-subtle);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <label for="ordersStatusFilter" class="small text-muted m-0" style="font-weight: 500;">Status</label>
+        <select id="ordersStatusFilter" onchange="filterOrdersHistoryTable()" style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; cursor: pointer;">
+          <option value="ALL">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Approved">Approved</option>
+          <option value="Packed">Packed</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+        <span id="ordersVisibleCount" class="small text-muted"></span>
+      </div>
+      <button type="button" class="btn-action-secondary" onclick="exportOrdersCsv()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; border-radius: 7px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Export CSV</span>
+      </button>
+    </div>
     <div class="p-0 overflow-auto">
-      <table class="table-frap">
+      <table class="table-frap" id="ordersHistoryTable">
         <thead>
           <tr>
             <th>Order ref</th>
@@ -1549,7 +1573,7 @@
 <!-- REVENUE POPUP (MANAGERS & ADMIN ONLY) -->
 {% if is_manager or is_admin %}
 <div id="revenueModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'revenueModalOverlay')">
-  <div class="shadcn-modal-dialog" style="max-width: 520px; border-radius: 10px;">
+  <div class="shadcn-modal-dialog" style="max-width: 540px; border-radius: 10px;">
     <div class="modal-head">
       <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Revenue overview</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeRevenueModal()">✕</button>
@@ -1569,8 +1593,16 @@
         </div>
       </div>
 
-      <div class="d-flex justify-content-end mt-4">
-        <button type="button" class="btn-action-secondary" onclick="closeRevenueModal()">Close</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+        <button type="button" class="btn-action-secondary" onclick="exportRevenueCsv()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; border-radius: 7px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export CSV</span>
+        </button>
+        <button type="button" class="btn-action-secondary" onclick="closeRevenueModal()" style="padding: 6px 14px; font-size: 0.8rem; border-radius: 7px;">Close</button>
       </div>
     </div>
   </div>
@@ -2273,6 +2305,7 @@ function loadRevenueDetails() {
     frappe.call({
         method: "stock_flow.api.get_agent_performance_summary",
         callback: function(r) {
+            window.latestRevenueRows = (r && r.message) ? r.message : [];
             if (r.message && r.message.length > 0) {
                 var totalAll = 0;
                 var html = '<table class="table-frap m-0"><thead><tr><th>Agent</th><th class="text-center">Orders</th><th class="money-col-right">Revenue</th></tr></thead><tbody>';
@@ -2345,9 +2378,121 @@ function closeWishlistModal() {
     if (modal) modal.style.display = 'none';
 }
 
+
+// CSV EXPORT & ORDER FILTERING
+function downloadCsvFile(filename, rows) {
+    var csvContent = rows.map(function(row) {
+        return row.map(function(cell) {
+            var val = (cell === null || cell === undefined) ? "" : String(cell);
+            val = val.replace(/"/g, '""');
+            return '"' + val + '"';
+        }).join(",");
+    }).join("\r\n");
+
+    var blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    var link = document.createElement("a");
+    var url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function filterOrdersHistoryTable() {
+    var select = document.getElementById("ordersStatusFilter");
+    var table = document.getElementById("ordersHistoryTable");
+    var countEl = document.getElementById("ordersVisibleCount");
+    if (!select || !table) return;
+    var selected = select.value;
+    var rows = table.querySelectorAll("tbody tr.clickable-order-row");
+    var shown = 0;
+    rows.forEach(function(tr) {
+        var statusCell = tr.children[3] ? tr.children[3].innerText.trim() : "";
+        if (selected === "ALL" || statusCell.toLowerCase() === selected.toLowerCase()) {
+            tr.style.display = "";
+            shown++;
+        } else {
+            tr.style.display = "none";
+        }
+    });
+    if (countEl) {
+        countEl.innerText = shown + (shown === 1 ? " order" : " orders");
+    }
+}
+
+function exportOrdersCsv() {
+    var table = document.getElementById("ordersHistoryTable");
+    if (!table) return;
+    var rows = table.querySelectorAll("tbody tr.clickable-order-row");
+    var csvRows = [["Order Ref", "Date", "Item", "Quantity", "Fulfillment Status", "Amount (INR)"]];
+    var exportedCount = 0;
+
+    rows.forEach(function(tr) {
+        if (tr.style.display === "none") return;
+        var cells = tr.children;
+        var orderRef = cells[0] ? cells[0].innerText.trim() : "";
+        var orderDate = cells[1] ? cells[1].innerText.trim() : "";
+        var itemRaw = cells[2] ? cells[2].innerText.trim() : "";
+        var itemName = itemRaw;
+        var qty = "";
+        var qtySplit = itemRaw.lastIndexOf("×");
+        if (qtySplit !== -1) {
+            itemName = itemRaw.slice(0, qtySplit).trim();
+            qty = itemRaw.slice(qtySplit + 1).trim();
+        }
+        var status = cells[3] ? cells[3].innerText.trim() : "";
+        var amountRaw = cells[4] ? cells[4].innerText.replace(/[₹,\s]/g, "").trim() : "0.00";
+        csvRows.push([orderRef, orderDate, itemName, qty, status, amountRaw]);
+        exportedCount++;
+    });
+
+    if (exportedCount === 0) {
+        alert("No orders available to export for the selected filter.");
+        return;
+    }
+
+    var filterEl = document.getElementById("ordersStatusFilter");
+    var suffix = (filterEl && filterEl.value !== "ALL") ? "_" + filterEl.value.toLowerCase() : "";
+    var today = new Date().toISOString().slice(0, 10);
+    downloadCsvFile("frapnora_orders" + suffix + "_" + today + ".csv", csvRows);
+}
+
+function exportRevenueCsv() {
+    var data = window.latestRevenueRows || [];
+    if (data.length === 0) {
+        alert("No cleared revenue records available to export.");
+        return;
+    }
+    var csvRows = [["Agent Name", "Agent Email", "Cleared Orders", "Total Revenue (INR)"]];
+    var grandTotal = 0;
+    var totalOrders = 0;
+
+    data.forEach(function(row) {
+        var rev = parseFloat(row.total_revenue || 0);
+        var ord = parseInt(row.total_orders || 0, 10);
+        grandTotal += rev;
+        totalOrders += ord;
+        csvRows.push([
+            row.agent_name || row.agent_email || "",
+            row.agent_email || "",
+            ord,
+            rev.toFixed(2)
+        ]);
+    });
+
+    csvRows.push(["TOTAL", "", totalOrders, grandTotal.toFixed(2)]);
+    var today = new Date().toISOString().slice(0, 10);
+    downloadCsvFile("frapnora_revenue_summary_" + today + ".csv", csvRows);
+}
+
 function openOrdersModal() { 
     var modal = document.getElementById('ordersModalOverlay');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {
+        modal.style.display = 'flex';
+        filterOrdersHistoryTable();
+    }
 }
 function closeOrdersModal() { 
     var modal = document.getElementById('ordersModalOverlay');
