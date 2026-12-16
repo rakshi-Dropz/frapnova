@@ -1340,8 +1340,8 @@
       <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()">✕</button>
     </div>
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 18px; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-subtle);">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <label for="ordersStatusFilter" class="small text-muted m-0" style="font-weight: 500;">Status</label>
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <input type="text" id="ordersSearchInput" oninput="filterOrdersHistoryTable()" placeholder="Search order ref, item, or date..." style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; min-width: 210px;" />
         <select id="ordersStatusFilter" onchange="filterOrdersHistoryTable()" style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; cursor: pointer;">
           <option value="ALL">All statuses</option>
           <option value="Pending">Pending</option>
@@ -2402,21 +2402,33 @@ function downloadCsvFile(filename, rows) {
 
 function filterOrdersHistoryTable() {
     var select = document.getElementById("ordersStatusFilter");
+    var searchInput = document.getElementById("ordersSearchInput");
     var table = document.getElementById("ordersHistoryTable");
     var countEl = document.getElementById("ordersVisibleCount");
     if (!select || !table) return;
+
     var selected = select.value;
+    var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
     var rows = table.querySelectorAll("tbody tr.clickable-order-row");
     var shown = 0;
+
     rows.forEach(function(tr) {
+        var refText = tr.children[0] ? tr.children[0].innerText.trim().toLowerCase() : "";
+        var dateText = tr.children[1] ? tr.children[1].innerText.trim().toLowerCase() : "";
+        var itemText = tr.children[2] ? tr.children[2].innerText.trim().toLowerCase() : "";
         var statusCell = tr.children[3] ? tr.children[3].innerText.trim() : "";
-        if (selected === "ALL" || statusCell.toLowerCase() === selected.toLowerCase()) {
+
+        var matchesStatus = (selected === "ALL" || statusCell.toLowerCase() === selected.toLowerCase());
+        var matchesQuery = (!query || refText.indexOf(query) !== -1 || dateText.indexOf(query) !== -1 || itemText.indexOf(query) !== -1);
+
+        if (matchesStatus && matchesQuery) {
             tr.style.display = "";
             shown++;
         } else {
             tr.style.display = "none";
         }
     });
+
     if (countEl) {
         countEl.innerText = shown + (shown === 1 ? " order" : " orders");
     }
