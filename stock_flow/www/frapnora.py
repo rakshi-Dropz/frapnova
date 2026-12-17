@@ -31,6 +31,12 @@ def get_context(context):
         order_by="creation desc"
     )
 
+    # Low-stock & out-of-stock summary (<= 5 units) for managers/admins
+    context.low_stock_items = [
+        item for item in context.stock_items if flt(item.current_stock) <= 5
+    ]
+    context.low_stock_count = len(context.low_stock_items)
+
     # Pending orders for manager/admin approval queue
     context.pending_orders = frappe.get_all(
         "Stock Order",

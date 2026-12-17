@@ -1092,6 +1092,20 @@
       </div>
     </div>
 
+    {% if (is_manager or is_admin) and low_stock_count > 0 %}
+    <div id="managerLowStockBanner" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 16px; margin-bottom: 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #f59e0b; color: #111827; font-weight: 700; font-size: 0.78rem;">!</span>
+        <span style="font-size: 0.84rem; color: var(--text-primary);">
+          <strong>Restock alert:</strong> <span class="font-tabular fw-semibold">{{ low_stock_count }}</span> {{ "item has" if low_stock_count == 1 else "items have" }} 5 or fewer units remaining.
+        </span>
+      </div>
+      <button type="button" id="bannerLowStockBtn" onclick="toggleLowStockFilter()" class="btn-action-secondary" style="padding: 4px 11px; font-size: 0.78rem; border-radius: 7px;">
+        Filter low stock
+      </button>
+    </div>
+    {% endif %}
+
     <!-- CONTROL BAR -->
     <div class="unified-control-bar">
       <div class="bar-left-cluster">
@@ -1110,8 +1124,9 @@
           {% endfor %}
         </select>
 
-        <button type="button" class="filter-chip-btn" id="lowStockFilterChip" onclick="toggleLowStockFilter()" style="display: none;">
-          <span id="lowStockChipLabel">Low stock (0)</span>
+        <button type="button" class="filter-chip-btn" id="lowStockFilterChip" onclick="toggleLowStockFilter()" style="{% if is_manager or is_admin %}display: inline-flex;{% else %}display: none;{% endif %} align-items: center; gap: 6px;">
+          <span id="lowStockAlertDot" style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; display: {% if low_stock_count > 0 %}inline-block{% else %}none{% endif %};"></span>
+          <span id="lowStockChipLabel">Low stock ({{ low_stock_count }})</span>
         </button>
         
         <span class="text-muted small ps-1" id="visibleCatalogCount" style="white-space: nowrap;">{{ stock_items|length }} items</span>
@@ -1862,21 +1877,29 @@ function initLowStockChipCount() {
     var lowCount = 0;
     cards.forEach(function(card) {
         var stk = parseFloat(card.getAttribute('data-stock') || 0);
-        if (stk > 0 && stk <= 5) lowCount++;
+        if (stk <= 5) lowCount++;
     });
 
     var chip = document.getElementById('lowStockFilterChip');
     var label = document.getElementById('lowStockChipLabel');
-    if (chip && label && lowCount > 0) {
+    var dot = document.getElementById('lowStockAlertDot');
+    if (chip && label) {
         label.innerText = "Low stock (" + lowCount + ")";
-        chip.style.display = 'inline-flex';
+        if (lowCount > 0) {
+            chip.style.display = 'inline-flex';
+            if (dot) dot.style.display = 'inline-block';
+        } else if (dot) {
+            dot.style.display = 'none';
+        }
     }
 }
 
 function toggleLowStockFilter() {
     filterLowStockOnly = !filterLowStockOnly;
     var chip = document.getElementById('lowStockFilterChip');
+    var bannerBtn = document.getElementById('bannerLowStockBtn');
     if (chip) chip.classList.toggle('active', filterLowStockOnly);
+    if (bannerBtn) bannerBtn.innerText = filterLowStockOnly ? "Show all items" : "Filter low stock";
     applyCatalogFilters();
 }
 
@@ -1902,7 +1925,7 @@ function applyCatalogFilters() {
 
         var matchesCategory = (currentSelectedCategory === 'ALL' || cat === currentSelectedCategory);
         var matchesSearch = (title.includes(query) || code.includes(query));
-        var matchesLowStock = (!filterLowStockOnly || (stk > 0 && stk <= 5));
+        var matchesLowStock = (!filterLowStockOnly || stk <= 5);
 
         if (matchesCategory && matchesSearch && matchesLowStock) {
             card.style.display = 'block';
