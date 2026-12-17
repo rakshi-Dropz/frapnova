@@ -588,6 +588,42 @@ def update_stock_item(item_code, rate, current_stock, category="", image_url=Non
 
 
 @frappe.whitelist()
+def restock_stock_item(item_code, add_qty=0):
+    roles = frappe.get_roles(frappe.session.user)
+    is_allowed = (
+        frappe.session.user == "Administrator"
+        or "System Manager" in roles
+        or "Stock Manager" in roles
+        or "Manager" in roles
+        or frappe.has_permission("Stock Item", "write")
+    )
+    if not is_allowed:
+        frappe.throw(
+            _("Access Denied: Only Stock Managers or Administrators can restock items."),
+            frappe.PermissionError,
+        )
+
+    add_qty = flt(add_qty)
+    if add_qty <= 0:
+        frappe.throw(_("Please enter a quantity greater than 0 to add."))
+
+    if not frappe.db.exists("Stock Item", item_code):
+        frappe.throw(_("Stock Item {0} not found.").format(item_code))
+
+    current = flt(frappe.db.get_value("Stock Item", item_code, "current_stock") or 0)
+    new_stock = current + add_qty
+    frappe.db.set_value("Stock Item", item_code, "current_stock", new_stock)
+    frappe.db.commit()
+
+    return {
+        "item_code": item_code,
+        "previous_stock": current,
+        "added_qty": add_qty,
+        "new_stock": new_stock,
+    }
+
+
+@frappe.whitelist()
 def delete_stock_item(item_code):
     if not frappe.has_permission("Stock Item", "delete"):
         frappe.throw(
