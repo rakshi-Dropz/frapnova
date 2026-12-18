@@ -1361,7 +1361,7 @@
 
 <!-- ORDERS POPUP -->
 <div id="ordersModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'ordersModalOverlay')">
-  <div class="shadcn-modal-dialog" style="max-width: 780px;">
+  <div class="shadcn-modal-dialog" style="max-width: 820px;">
     <div class="modal-head">
       <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order history</h5>
       <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()">✕</button>
@@ -1390,6 +1390,20 @@
         <span>Export CSV</span>
       </button>
     </div>
+    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 18px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);">
+      <span class="small text-muted" style="font-weight: 500;">Date range:</span>
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <label for="ordersDateFrom" class="small text-muted m-0">From</label>
+        <input type="date" id="ordersDateFrom" onchange="filterOrdersHistoryTable()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px;">
+        <label for="ordersDateTo" class="small text-muted m-0">To</label>
+        <input type="date" id="ordersDateTo" onchange="filterOrdersHistoryTable()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
+      </div>
+      <button type="button" class="btn-action-secondary" onclick="clearOrdersFilters()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px; margin-left: auto;">
+        Clear filters
+      </button>
+    </div>
     <div class="p-0 overflow-auto">
       <table class="table-frap" id="ordersHistoryTable">
         <thead>
@@ -1404,7 +1418,7 @@
         </thead>
         <tbody>
           {% for order in my_orders %}
-          <tr class="clickable-order-row" onclick="openOrderDetailModal('{{ order.name }}')" style="cursor: pointer;">
+          <tr class="clickable-order-row" data-order-date="{{ (order.creation | string)[:10] if order.creation else '' }}" onclick="openOrderDetailModal('{{ order.name }}')" style="cursor: pointer;">
             <td class="order-ref-nowrap"><strong class="font-tabular">{{ order.name }}</strong></td>
             <td class="text-muted small" style="white-space: nowrap;">
               {% if order.creation and order.creation.strftime %}
@@ -2480,12 +2494,16 @@ function downloadCsvFile(filename, rows) {
 function filterOrdersHistoryTable() {
     var select = document.getElementById("ordersStatusFilter");
     var searchInput = document.getElementById("ordersSearchInput");
+    var fromInput = document.getElementById("ordersDateFrom");
+    var toInput = document.getElementById("ordersDateTo");
     var table = document.getElementById("ordersHistoryTable");
     var countEl = document.getElementById("ordersVisibleCount");
     if (!select || !table) return;
 
     var selected = select.value;
     var query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+    var dateFrom = fromInput ? fromInput.value : "";
+    var dateTo = toInput ? toInput.value : "";
     var rows = table.querySelectorAll("tbody tr.clickable-order-row");
     var shown = 0;
 
@@ -2494,11 +2512,14 @@ function filterOrdersHistoryTable() {
         var dateText = tr.children[1] ? tr.children[1].innerText.trim().toLowerCase() : "";
         var itemText = tr.children[2] ? tr.children[2].innerText.trim().toLowerCase() : "";
         var statusCell = tr.children[3] ? tr.children[3].innerText.trim() : "";
+        var rowDate = (tr.getAttribute("data-order-date") || "").trim();
 
         var matchesStatus = (selected === "ALL" || statusCell.toLowerCase() === selected.toLowerCase());
         var matchesQuery = (!query || refText.indexOf(query) !== -1 || dateText.indexOf(query) !== -1 || itemText.indexOf(query) !== -1);
+        var matchesFrom = (!dateFrom || (rowDate && rowDate >= dateFrom));
+        var matchesTo = (!dateTo || (rowDate && rowDate <= dateTo));
 
-        if (matchesStatus && matchesQuery) {
+        if (matchesStatus && matchesQuery && matchesFrom && matchesTo) {
             tr.style.display = "";
             shown++;
         } else {
@@ -2509,6 +2530,18 @@ function filterOrdersHistoryTable() {
     if (countEl) {
         countEl.innerText = shown + (shown === 1 ? " order" : " orders");
     }
+}
+
+function clearOrdersFilters() {
+    var select = document.getElementById("ordersStatusFilter");
+    var searchInput = document.getElementById("ordersSearchInput");
+    var fromInput = document.getElementById("ordersDateFrom");
+    var toInput = document.getElementById("ordersDateTo");
+    if (select) select.value = "ALL";
+    if (searchInput) searchInput.value = "";
+    if (fromInput) fromInput.value = "";
+    if (toInput) toInput.value = "";
+    filterOrdersHistoryTable();
 }
 
 function exportOrdersCsv() {
