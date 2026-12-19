@@ -1133,6 +1133,15 @@
       </div>
 
       <div class="flex-row-gap-sm">
+        {% if is_manager or is_admin %}
+        <button type="button" class="btn-action-secondary" onclick="openRestockLogModal()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Restock log</span>
+        </button>
+        {% endif %}
         <button type="button" class="btn-action-secondary" onclick="openQrScannerModal()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px;">
             <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
@@ -1359,6 +1368,33 @@
   </div>
 </div>
 
+<!-- RESTOCK AUDIT LOG POPUP -->
+<div id="restockLogModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'restockLogModalOverlay')">
+  <div class="shadcn-modal-dialog" style="max-width: 780px;">
+    <div class="modal-head">
+      <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Stock restock audit log</h5>
+      <button type="button" class="btn-quiet-icon" onclick="closeRestockLogModal()">✕</button>
+    </div>
+    <div class="p-0 overflow-auto" style="max-height: 62vh;">
+      <table class="table-frap" id="restockLogTable">
+        <thead>
+          <tr>
+            <th>Date & time</th>
+            <th>Item</th>
+            <th class="money-col-right">Before</th>
+            <th class="money-col-right">Added</th>
+            <th class="money-col-right">After</th>
+            <th>Restocked by</th>
+          </tr>
+        </thead>
+        <tbody id="restockLogTableBody">
+          <tr><td colspan="6" class="text-center text-muted py-4 small">Loading restock history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- ORDERS POPUP -->
 <div id="ordersModalOverlay" class="shadcn-modal-overlay" onclick="handleModalOverlayClick(event, 'ordersModalOverlay')">
   <div class="shadcn-modal-dialog" style="max-width: 820px;">
@@ -1400,9 +1436,14 @@
         <label for="ordersDateTo" class="small text-muted m-0">To</label>
         <input type="date" id="ordersDateTo" onchange="filterOrdersHistoryTable()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
       </div>
-      <button type="button" class="btn-action-secondary" onclick="clearOrdersFilters()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px; margin-left: auto;">
-        Clear filters
-      </button>
+      <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
+        <button type="button" class="btn-action-brand" id="loadAllOrdersBtn" onclick="fetchAllFilteredOrders()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px;">
+          Search all orders
+        </button>
+        <button type="button" class="btn-action-secondary" onclick="clearOrdersFilters()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px;">
+          Clear filters
+        </button>
+      </div>
     </div>
     <div class="p-0 overflow-auto">
       <table class="table-frap" id="ordersHistoryTable">
@@ -2024,20 +2065,73 @@ function clampQuickViewQty() {
     input.value = val;
 }
 
+function openRestockLogModal() {
+    var modal = document.getElementById("restockLogModalOverlay");
+    var tbody = document.getElementById("restockLogTableBody");
+    if (!modal || !tbody) return;
+    modal.style.display = "flex";
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4 small">Loading restock history...</td></tr>';
+
+    frappe.call({
+        method: "stock_flow.api.get_restock_audit_log",
+        args: { limit: 100 },
+        callback: function(r) {
+            var rows = r.message || [];
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4 small">No restock entries recorded yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map(function(row) {
+                var safeTs = frappe.utils.escape_html(row.timestamp || "");
+                var safeItem = frappe.utils.escape_html(row.item_name || row.item_code || "");
+                var safeCode = frappe.utils.escape_html(row.item_code || "");
+                var safeUser = frappe.utils.escape_html(row.restocked_by_name || row.restocked_by || "");
+                return '<tr>' +
+                    '<td class="text-muted small" style="white-space: nowrap;">' + safeTs + '</td>' +
+                    '<td><div class="fw-medium">' + safeItem + '</div><div class="text-muted font-monospace" style="font-size: 0.72rem;">' + safeCode + '</div></td>' +
+                    '<td class="money-col-right font-tabular text-muted">' + Math.floor(row.previous_stock) + '</td>' +
+                    '<td class="money-col-right font-tabular fw-semibold" style="color: #16a34a;">+' + Math.floor(row.added_qty) + '</td>' +
+                    '<td class="money-col-right font-tabular fw-semibold">' + Math.floor(row.new_stock) + '</td>' +
+                    '<td class="small">' + safeUser + '</td>' +
+                    '</tr>';
+            }).join("");
+        },
+        error: function() {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4 small">Could not load restock log.</td></tr>';
+        }
+    });
+}
+
+function closeRestockLogModal() {
+    var modal = document.getElementById("restockLogModalOverlay");
+    if (modal) modal.style.display = "none";
+}
+
 function submitQuickRestock() {
     var itemCode = window.activeRestockItemCode;
     var inputEl = document.getElementById('pv_restock_input');
     var btn = document.getElementById('pv_btn_restock');
-    if (!itemCode || !inputEl) return;
+
+    if (!itemCode) {
+        alert('No item selected for restock. Please close and reopen the product card.');
+        return;
+    }
+    if (!inputEl) {
+        alert('Restock input field not found.');
+        return;
+    }
 
     var addQty = parseFloat(inputEl.value);
     if (isNaN(addQty) || addQty <= 0) {
-        frappe.show_alert({ message: 'Please enter a valid restock quantity greater than 0.', indicator: 'orange' }, 4);
+        alert('Please enter a valid restock quantity greater than 0.');
         inputEl.focus();
         return;
     }
 
-    if (btn) btn.disabled = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Saving...';
+    }
     frappe.call({
         method: 'stock_flow.api.restock_stock_item',
         args: {
@@ -2045,19 +2139,30 @@ function submitQuickRestock() {
             add_qty: addQty
         },
         callback: function(r) {
-            if (r.message) {
+            if (r && r.message) {
                 var newStk = Math.floor(r.message.new_stock);
-                frappe.show_alert({
-                    message: 'Stock updated to ' + newStk + ' units.',
-                    indicator: 'green'
-                }, 3);
+                if (frappe.show_alert) {
+                    frappe.show_alert({
+                        message: 'Stock updated to ' + newStk + ' units.',
+                        indicator: 'green'
+                    }, 3);
+                }
                 setTimeout(function() {
                     window.location.reload();
                 }, 600);
+            } else {
+                alert('Server returned an empty response when restocking.');
             }
         },
+        error: function(err) {
+            var msg = (err && err.responseText) ? err.responseText.slice(0, 300) : 'Request failed.';
+            alert('Restock failed: ' + msg);
+        },
         always: function() {
-            if (btn) btn.disabled = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = '+ Add stock';
+            }
         }
     });
 }
@@ -2542,6 +2647,93 @@ function clearOrdersFilters() {
     if (fromInput) fromInput.value = "";
     if (toInput) toInput.value = "";
     filterOrdersHistoryTable();
+}
+
+function fetchAllFilteredOrders() {
+    var select = document.getElementById("ordersStatusFilter");
+    var searchInput = document.getElementById("ordersSearchInput");
+    var fromInput = document.getElementById("ordersDateFrom");
+    var toInput = document.getElementById("ordersDateTo");
+    var btn = document.getElementById("loadAllOrdersBtn");
+    var table = document.getElementById("ordersHistoryTable");
+    var countEl = document.getElementById("ordersVisibleCount");
+    if (!table) return;
+
+    var tbody = table.querySelector("tbody");
+    if (!tbody) return;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = "Loading...";
+    }
+
+    frappe.call({
+        method: "stock_flow.api.get_filtered_orders",
+        args: {
+            search: searchInput ? searchInput.value.trim() : "",
+            status: select ? select.value : "ALL",
+            date_from: fromInput ? fromInput.value : "",
+            date_to: toInput ? toInput.value : ""
+        },
+        callback: function(r) {
+            var rows = r.message || [];
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4 small">No matching orders found.</td></tr>';
+                if (countEl) countEl.innerText = "0 orders";
+                return;
+            }
+
+            var html = rows.map(function(o) {
+                var badgeHtml = '';
+                if (o.status_label === "Delivered") {
+                    badgeHtml = '<span class="stock-quiet-text">Delivered</span>';
+                } else if (o.status_label === "Dispatched" || o.status_label === "Packed") {
+                    badgeHtml = '<span class="badge-pill-status badge-lowstock">' + o.status_label + '</span>';
+                } else if (o.status_label === "Approved") {
+                    badgeHtml = '<span class="badge-pill-status badge-approved">Approved</span>';
+                } else if (o.status_label === "Cancelled" || o.status_label === "Rejected") {
+                    badgeHtml = '<span class="badge-pill-status badge-outofstock">' + o.status_label + '</span>';
+                } else {
+                    badgeHtml = '<span class="text-muted small">Pending</span>';
+                }
+
+                var safeName = frappe.utils.escape_html(o.name || "");
+                var safeItem = frappe.utils.escape_html(o.item_name || o.item || "");
+                var safeDate = frappe.utils.escape_html(o.date_display || o.date_iso || "—");
+                var safeIso = frappe.utils.escape_html(o.date_iso || "");
+                var amt = formatIndianRupees(o.total_amount || 0);
+
+                return '<tr class="clickable-order-row" data-order-date="' + safeIso + '" onclick="openOrderDetailModal(\'' + safeName + '\')" style="cursor: pointer;">' +
+                    '<td class="order-ref-nowrap"><strong class="font-tabular">' + safeName + '</strong></td>' +
+                    '<td class="text-muted small" style="white-space: nowrap;">' + safeDate + '</td>' +
+                    '<td><span class="fw-medium">' + safeItem + '</span> <span class="text-muted font-monospace font-tabular">×' + (o.quantity || 0) + '</span></td>' +
+                    '<td>' + badgeHtml + '</td>' +
+                    '<td class="money-col-right fw-semibold font-tabular">' + amt + '</td>' +
+                    '<td class="money-col-right" onclick="event.stopPropagation()">' +
+                      '<button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf(\'' + safeName + '\')" title="Download PDF tax invoice" style="margin-left: auto;">' +
+                        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                          '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
+                          '<polyline points="7 10 12 15 17 10"></polyline>' +
+                          '<line x1="12" y1="15" x2="12" y2="3"></line>' +
+                        '</svg>' +
+                      '</button>' +
+                    '</td>' +
+                  '</tr>';
+            }).join("");
+
+            tbody.innerHTML = html;
+            if (countEl) {
+                countEl.innerText = rows.length + (rows.length === 1 ? " order" : " orders");
+            }
+            frappe.show_alert({ message: "Loaded " + rows.length + " matching orders.", indicator: "green" }, 3);
+        },
+        always: function() {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = "Search all orders";
+            }
+        }
+    });
 }
 
 function exportOrdersCsv() {

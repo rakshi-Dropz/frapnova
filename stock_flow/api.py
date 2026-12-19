@@ -54,6 +54,28 @@ def ensure_cart_and_wishlist_tables():
     frappe.db.commit()
 
 
+def ensure_restock_log_table():
+    """Ensures dedicated restock audit log storage exists with matching Frappe collation."""
+    if frappe.db.table_exists("StockFlowRestockLog"):
+        return
+    frappe.db.sql("""
+        CREATE TABLE IF NOT EXISTS `tabStockFlowRestockLog` (
+            `name` varchar(140) PRIMARY KEY,
+            `item_code` varchar(140) NOT NULL,
+            `item_name` varchar(255) NOT NULL,
+            `previous_stock` decimal(18,2) DEFAULT 0.00,
+            `added_qty` decimal(18,2) DEFAULT 0.00,
+            `new_stock` decimal(18,2) DEFAULT 0.00,
+            `restocked_by` varchar(140) NOT NULL,
+            `restocked_by_name` varchar(255) NOT NULL,
+            `creation` datetime,
+            INDEX `idx_item_code` (`item_code`),
+            INDEX `idx_creation` (`creation`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    """)
+    frappe.db.commit()
+
+
 # ==========================================
 # CART API
 # ==========================================
@@ -610,9 +632,25 @@ def restock_stock_item(item_code, add_qty=0):
     if not frappe.db.exists("Stock Item", item_code):
         frappe.throw(_("Stock Item {0} not found.").format(item_code))
 
-    current = flt(frappe.db.get_value("Stock Item", item_code, "current_stock") or 0)
+    item_info = frappe.db.get_value("Stock Item", item_code, ["item_name", "current_stock"], as_dict=True)
+    current = flt(item_info.current_stock or 0)
+    item_name = item_info.item_name or item_code
     new_stock = current + add_qty
+    ensure_restock_log_table()
     frappe.db.set_value("Stock Item", item_code, "current_stock", new_stock)
+    log_id = f"RST-{frappe.generate_hash(length=8).upper()}"
+    user_id = frappe.session.user
+    user_name = frappe.db.get_value("User", user_id, "full_name") or user_id
+    now_dt = frappe.utils.now_datetime()
+    frappe.db.sql(
+        """
+        INSERT INTO `tabStockFlowRestockLog`
+            (`name`, `item_code`, `item_name`, `previous_stock`, `added_qty`, `new_stock`, `restocked_by`, `restocked_by_name`, `creation`)
+        VALUES
+            (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (log_id, item_code, item_name, current, add_qty, new_stock, user_id, user_name, now_dt),
+    )
     frappe.db.commit()
 
     return {
@@ -621,6 +659,139 @@ def restock_stock_item(item_code, add_qty=0):
         "added_qty": add_qty,
         "new_stock": new_stock,
     }
+
+
+@frappe.whitelist()
+def get_filtered_orders(search="", status="ALL", date_from="", date_to=""):
+    user = frappe.session.user
+    if user == "Guest":
+        frappe.throw(_("Please log in to view orders."), frappe.PermissionError)
+
+    roles = frappe.get_roles(user)
+    is_privileged = (
+        user == "Administrator"
+        or "System Manager" in roles
+        or "Stock Manager" in roles
+        or "Manager" in roles
+    )
+
+    filters = {}
+    if not is_privileged:
+        filters["owner"] = user
+
+    if date_from and date_to:
+        filters["creation"] = ["between", [f"{date_from} 00:00:00", f"{date_to} 23:59:59"]]
+    elif date_from:
+        filters["creation"] = [">=", f"{date_from} 00:00:00"]
+    elif date_to:
+        filters["creation"] = ["<=", f"{date_to} 23:59:59"]
+
+    orders = frappe.get_all(
+        "Stock Order",
+        filters=filters,
+        fields=["name", "owner", "item", "quantity", "rate", "total_amount", "docstatus", "tracking_status", "creation"],
+        order_by="creation desc",
+        limit_page_length=0,
+    )
+
+    # Map item_code -> item_name for display & search
+    item_codes = list({o.item for o in orders if o.item})
+    item_name_map = {}
+    if item_codes:
+        items = frappe.get_all("Stock Item", filters={"name": ["in", item_codes]}, fields=["name", "item_name"])
+        item_name_map = {i.name: (i.item_name or i.name) for i in items}
+
+    query = (search or "").strip().lower()
+    target_status = (status or "ALL").strip().lower()
+    results = []
+
+    for o in orders:
+        ts = o.tracking_status or ""
+        if ts == "Delivered":
+            label = "Delivered"
+        elif ts == "Dispatched":
+            label = "Dispatched"
+        elif ts == "Packed":
+            label = "Packed"
+        elif o.docstatus == 1:
+            label = "Approved"
+        elif o.docstatus == 2:
+            label = ts if ts in ["Cancelled", "Rejected"] else "Cancelled"
+        else:
+            label = "Pending"
+
+        if target_status != "all" and label.lower() != target_status:
+            continue
+
+        item_display = item_name_map.get(o.item, o.item or "")
+        creation_str = str(o.creation)[:10] if o.creation else ""
+        date_display = o.creation.strftime("%-d %b %Y") if hasattr(o.creation, "strftime") else creation_str
+
+        if query:
+            haystack = f"{o.name} {item_display} {o.item or ''} {date_display} {creation_str}".lower()
+            if query not in haystack:
+                continue
+
+        results.append({
+            "name": o.name,
+            "item": o.item,
+            "item_name": item_display,
+            "quantity": o.quantity,
+            "total_amount": flt(o.total_amount),
+            "docstatus": o.docstatus,
+            "tracking_status": ts,
+            "status_label": label,
+            "date_iso": creation_str,
+            "date_display": date_display,
+        })
+
+    return results
+
+
+@frappe.whitelist()
+def get_restock_audit_log(limit=100):
+    roles = frappe.get_roles(frappe.session.user)
+    is_allowed = (
+        frappe.session.user == "Administrator"
+        or "System Manager" in roles
+        or "Stock Manager" in roles
+        or "Manager" in roles
+    )
+    if not is_allowed:
+        frappe.throw(
+            _("Access Denied: Only Stock Managers or Administrators can view the restock log."),
+            frappe.PermissionError,
+        )
+
+    ensure_restock_log_table()
+    safe_limit = max(1, min(int(limit or 100), 500))
+    rows = frappe.db.sql(
+        """
+        SELECT `name`, `item_code`, `item_name`, `previous_stock`, `added_qty`, `new_stock`, `restocked_by`, `restocked_by_name`, `creation`
+        FROM `tabStockFlowRestockLog`
+        ORDER BY `creation` DESC
+        LIMIT %s
+        """,
+        (safe_limit,),
+        as_dict=True,
+    )
+
+    result = []
+    for r in rows:
+        dt = r.creation
+        dt_str = dt.strftime("%-d %b %Y, %H:%M") if hasattr(dt, "strftime") else str(dt or "")[:16]
+        result.append({
+            "name": r.name,
+            "item_code": r.item_code,
+            "item_name": r.item_name,
+            "previous_stock": flt(r.previous_stock),
+            "added_qty": flt(r.added_qty),
+            "new_stock": flt(r.new_stock),
+            "restocked_by": r.restocked_by,
+            "restocked_by_name": r.restocked_by_name,
+            "timestamp": dt_str,
+        })
+    return result
 
 
 @frappe.whitelist()
