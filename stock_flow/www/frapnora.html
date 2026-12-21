@@ -109,7 +109,7 @@
   .frap-app-shell {
     display: flex;
     min-height: 100vh;
-    width: 100vw;
+    width: 100%;
   }
 
   /* MOBILE HEADER (Hidden on desktop) */
@@ -300,7 +300,7 @@
     flex: 1;
     padding: 26px 36px;
     overflow-y: auto;
-    width: calc(100vw - var(--sidebar-width));
+    width: calc(100% - var(--sidebar-width)); min-width: 0;
   }
 
   .canvas-header-block {
@@ -651,11 +651,38 @@
   .badge-lowstock { background: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
   .badge-outofstock { background: #fef2f2; color: #b91c1c; border: 1px solid #fee2e2; }
   .badge-approved { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+  .badge-delivered { background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; }
 
   [data-theme="dark"] .badge-approved {
     background: rgba(37, 99, 235, 0.2);
     color: #93c5fd;
     border-color: rgba(59, 130, 246, 0.4);
+  }
+  [data-theme="dark"] .badge-outofstock {
+    background: rgba(220, 38, 38, 0.18);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.38);
+  }
+  [data-theme="dark"] .badge-lowstock {
+    background: rgba(217, 119, 6, 0.18);
+    color: #fdba74;
+    border-color: rgba(245, 158, 11, 0.38);
+  }
+  [data-theme="dark"] .badge-delivered {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.38);
+  }
+  .order-amount-cancelled {
+    color: var(--text-muted) !important;
+    text-decoration: line-through;
+    font-weight: 400 !important;
+    opacity: 0.72;
+  }
+  @media (max-width: 1100px) {
+    .toolbar-btn-label { display: none; }
+    .toolbar-icon-btn { padding: 7px 9px !important; }
+    .toolbar-icon-btn svg { margin-right: 0 !important; }
   }
 
   /* THUMBNAIL SQUARE (Cart & Wishlist) */
@@ -764,7 +791,7 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
+    width: 100%;
     height: 100vh;
     background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(4px);
@@ -916,7 +943,7 @@
       display: block;
     }
     .frap-main-canvas {
-      width: 100vw;
+      width: 100%;
       padding: 18px 16px;
     }
   }
@@ -1086,7 +1113,7 @@
   <!-- MAIN CANVAS -->
   <main class="frap-main-canvas">
     <div class="canvas-header-block">
-      <h1 class="canvas-page-title">Stock inventory</h1>
+      <h1 class="canvas-page-title">Stock inventory <span id="visibleCatalogCount" class="text-muted fw-normal" style="font-size: 0.56em; vertical-align: middle; margin-left: 6px;">· {{ stock_items|length }} items</span></h1>
       <div class="canvas-greeting-sub" id="dynamicGreeting">
         Operations dashboard & catalog dispatch.
       </div>
@@ -1100,9 +1127,7 @@
           <strong>Restock alert:</strong> <span class="font-tabular fw-semibold">{{ low_stock_count }}</span> {{ "item has" if low_stock_count == 1 else "items have" }} 5 or fewer units remaining.
         </span>
       </div>
-      <button type="button" id="bannerLowStockBtn" onclick="toggleLowStockFilter()" class="btn-action-secondary" style="padding: 4px 11px; font-size: 0.78rem; border-radius: 7px;">
-        Filter low stock
-      </button>
+
     </div>
     {% endif %}
 
@@ -1128,21 +1153,20 @@
           <span id="lowStockAlertDot" style="width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; display: {% if low_stock_count > 0 %}inline-block{% else %}none{% endif %};"></span>
           <span id="lowStockChipLabel">Low stock ({{ low_stock_count }})</span>
         </button>
-        
-        <span class="text-muted small ps-1" id="visibleCatalogCount" style="white-space: nowrap;">{{ stock_items|length }} items</span>
+
       </div>
 
       <div class="flex-row-gap-sm">
         {% if is_manager or is_admin %}
-        <button type="button" class="btn-action-secondary" onclick="openRestockLogModal()">
+        <button type="button" class="btn-action-secondary toolbar-icon-btn" title="Restock log" aria-label="Restock log" onclick="openRestockLogModal()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px;">
             <circle cx="12" cy="12" r="10"></circle>
             <polyline points="12 6 12 12 16 14"></polyline>
           </svg>
-          <span>Restock log</span>
+          <span class="toolbar-btn-label">Restock log</span>
         </button>
         {% endif %}
-        <button type="button" class="btn-action-secondary" onclick="openQrScannerModal()">
+        <button type="button" class="btn-action-secondary toolbar-icon-btn" title="Scan QR" aria-label="Scan QR" onclick="openQrScannerModal()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 5px;">
             <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
             <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
@@ -1150,7 +1174,7 @@
             <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
             <line x1="7" y1="12" x2="17" y2="12"></line>
           </svg>
-          <span>Scan QR</span>
+          <span class="toolbar-btn-label">Scan QR</span>
         </button>
 
         {% if is_admin %}
@@ -1190,15 +1214,7 @@
               <span class="text-muted small">No image</span>
             {% endif %}
             
-            {% if item.current_stock <= 0 %}
-              <div style="position: absolute; top: 8px; right: 8px;">
-                <span class="badge-pill-status badge-outofstock">Out of stock</span>
-              </div>
-            {% elif item.current_stock <= 5 %}
-              <div style="position: absolute; top: 8px; right: 8px;">
-                <span class="badge-pill-status badge-lowstock font-tabular">Only {{ stock_int }} left</span>
-              </div>
-            {% endif %}
+
           </div>
 
           <div class="card-body-content">
@@ -1258,7 +1274,7 @@
               <td class="text-muted small">{{ order.owner }}</td>
               <td class="fw-medium">{{ order.item }}</td>
               <td class="text-center font-tabular">{{ order.quantity }}</td>
-              <td class="money-col-right fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
+              <td class="money-col-right fw-semibold font-tabular{% if order.docstatus == 2 %} order-amount-cancelled{% endif %}">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
               <td class="money-col-right">
                 <div class="flex-row-gap-sm" style="justify-content: flex-end;">
                   <button type="button" class="btn-action-ink" style="padding: 4px 10px; font-size: 0.76rem;" onclick="approveOrder('{{ order.name }}')">Approve</button>
@@ -1373,7 +1389,7 @@
   <div class="shadcn-modal-dialog" style="max-width: 780px;">
     <div class="modal-head">
       <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Stock restock audit log</h5>
-      <button type="button" class="btn-quiet-icon" onclick="closeRestockLogModal()">✕</button>
+      <button type="button" class="btn-quiet-icon" onclick="closeRestockLogModal()" aria-label="Close restock log">✕</button>
     </div>
     <div class="p-0 overflow-auto" style="max-height: 62vh;">
       <table class="table-frap" id="restockLogTable">
@@ -1400,12 +1416,12 @@
   <div class="shadcn-modal-dialog" style="max-width: 820px;">
     <div class="modal-head">
       <h5 class="fw-bold m-0" style="color: var(--text-primary); font-size: 0.95rem;">Order history</h5>
-      <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()">✕</button>
+      <button type="button" class="btn-quiet-icon" onclick="closeOrdersModal()" aria-label="Close order history">✕</button>
     </div>
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 18px; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-subtle);">
-      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <input type="text" id="ordersSearchInput" oninput="filterOrdersHistoryTable()" placeholder="Search order ref, item, or date..." style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; min-width: 210px;" />
-        <select id="ordersStatusFilter" onchange="filterOrdersHistoryTable()" style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; cursor: pointer;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 18px; background: var(--bg-surface-elevated); border-bottom: 1px solid var(--border-subtle);">
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0;">
+        <input type="text" id="ordersSearchInput" oninput="debouncedFetchOrders()" placeholder="Search orders..." aria-label="Search orders" style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; flex: 1; min-width: 150px; max-width: 240px;" />
+        <select id="ordersStatusFilter" onchange="onOrdersFilterChange()" aria-label="Filter by order status" style="padding: 5px 10px; font-size: 0.8rem; border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none; cursor: pointer;">
           <option value="ALL">All statuses</option>
           <option value="Pending">Pending</option>
           <option value="Approved">Approved</option>
@@ -1415,9 +1431,16 @@
           <option value="Cancelled">Cancelled</option>
           <option value="Rejected">Rejected</option>
         </select>
-        <span id="ordersVisibleCount" class="small text-muted"></span>
+        <button type="button" id="ordersDateToggleBtn" class="btn-action-secondary" onclick="toggleOrdersDateRow()" aria-expanded="false" style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; font-size: 0.8rem; border-radius: 7px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span>Date</span>
+        </button>
+        <button type="button" id="clearOrdersFiltersBtn" class="btn-quiet-icon" onclick="clearOrdersFilters()" style="display: none; font-size: 0.78rem; padding: 4px 8px; white-space: nowrap;">
+          Clear filters
+        </button>
+        <span id="ordersVisibleCount" class="small text-muted" style="white-space: nowrap;"></span>
       </div>
-      <button type="button" class="btn-action-secondary" onclick="exportOrdersCsv()" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; border-radius: 7px;">
+      <button type="button" class="btn-action-secondary" onclick="exportOrdersCsv()" aria-label="Export orders CSV" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; font-size: 0.8rem; border-radius: 7px; white-space: nowrap;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
@@ -1426,23 +1449,14 @@
         <span>Export CSV</span>
       </button>
     </div>
-    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 18px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);">
-      <span class="small text-muted" style="font-weight: 500;">Date range:</span>
+    <div id="ordersDateRow" style="display: none; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 18px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);">
       <div style="display: flex; align-items: center; gap: 6px;">
         <label for="ordersDateFrom" class="small text-muted m-0">From</label>
-        <input type="date" id="ordersDateFrom" onchange="filterOrdersHistoryTable()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
+        <input type="date" id="ordersDateFrom" onchange="onOrdersFilterChange()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
       </div>
       <div style="display: flex; align-items: center; gap: 6px;">
         <label for="ordersDateTo" class="small text-muted m-0">To</label>
-        <input type="date" id="ordersDateTo" onchange="filterOrdersHistoryTable()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
-      </div>
-      <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
-        <button type="button" class="btn-action-brand" id="loadAllOrdersBtn" onclick="fetchAllFilteredOrders()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px;">
-          Search all orders
-        </button>
-        <button type="button" class="btn-action-secondary" onclick="clearOrdersFilters()" style="padding: 4px 10px; font-size: 0.76rem; border-radius: 6px;">
-          Clear filters
-        </button>
+        <input type="date" id="ordersDateTo" onchange="onOrdersFilterChange()" style="padding: 4px 8px; font-size: 0.78rem; border-radius: 7px; background: var(--bg-surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); outline: none;">
       </div>
     </div>
     <div class="p-0 overflow-auto">
@@ -1476,7 +1490,7 @@
             </td>
             <td>
               {% if order.tracking_status == "Delivered" %}
-                <span class="stock-quiet-text">Delivered</span>
+                <span class="badge-pill-status badge-delivered">Delivered</span>
               {% elif order.tracking_status == "Dispatched" %}
                 <span class="badge-pill-status badge-lowstock">Dispatched</span>
               {% elif order.tracking_status == "Packed" %}
@@ -1491,7 +1505,7 @@
             </td>
             <td class="money-col-right fw-semibold font-tabular">₹{{ "{:,.2f}".format(order.total_amount or 0) }}</td>
             <td class="money-col-right" onclick="event.stopPropagation()">
-              <button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf('{{ order.name }}')" title="Download PDF tax invoice" style="margin-left: auto;">
+              <button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf('{{ order.name }}')" title="Download PDF tax invoice" aria-label="Download PDF tax invoice" style="margin-left: auto;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
@@ -2113,17 +2127,17 @@ function submitQuickRestock() {
     var btn = document.getElementById('pv_btn_restock');
 
     if (!itemCode) {
-        alert('No item selected for restock. Please close and reopen the product card.');
+        frappe.show_alert({ message: 'No item selected for restock. Please close and reopen the product card.', indicator: 'orange' }, 4);
         return;
     }
     if (!inputEl) {
-        alert('Restock input field not found.');
+        frappe.show_alert({ message: 'Restock input field not found.', indicator: 'red' }, 4);
         return;
     }
 
     var addQty = parseFloat(inputEl.value);
     if (isNaN(addQty) || addQty <= 0) {
-        alert('Please enter a valid restock quantity greater than 0.');
+        frappe.show_alert({ message: 'Please enter a valid restock quantity greater than 0.', indicator: 'orange' }, 4);
         inputEl.focus();
         return;
     }
@@ -2151,12 +2165,12 @@ function submitQuickRestock() {
                     window.location.reload();
                 }, 600);
             } else {
-                alert('Server returned an empty response when restocking.');
+                frappe.show_alert({ message: 'Server returned an empty response when restocking.', indicator: 'red' }, 4);
             }
         },
         error: function(err) {
             var msg = (err && err.responseText) ? err.responseText.slice(0, 300) : 'Request failed.';
-            alert('Restock failed: ' + msg);
+            frappe.show_alert({ message: 'Restock failed: ' + msg, indicator: 'red' }, 5);
         },
         always: function() {
             if (btn) {
@@ -2637,6 +2651,43 @@ function filterOrdersHistoryTable() {
     }
 }
 
+var _ordersSearchTimer = null;
+
+function updateClearOrdersBtn() {
+    var select = document.getElementById("ordersStatusFilter");
+    var searchInput = document.getElementById("ordersSearchInput");
+    var fromInput = document.getElementById("ordersDateFrom");
+    var toInput = document.getElementById("ordersDateTo");
+    var clearBtn = document.getElementById("clearOrdersFiltersBtn");
+    var hasFilter = (select && select.value !== "ALL") ||
+        (searchInput && searchInput.value.trim() !== "") ||
+        (fromInput && fromInput.value !== "") ||
+        (toInput && toInput.value !== "");
+    if (clearBtn) clearBtn.style.display = hasFilter ? "inline-flex" : "none";
+}
+
+function toggleOrdersDateRow() {
+    var row = document.getElementById("ordersDateRow");
+    var btn = document.getElementById("ordersDateToggleBtn");
+    if (!row) return;
+    var isOpen = row.style.display === "flex";
+    row.style.display = isOpen ? "none" : "flex";
+    if (btn) btn.setAttribute("aria-expanded", isOpen ? "false" : "true");
+}
+
+function onOrdersFilterChange() {
+    updateClearOrdersBtn();
+    fetchAllFilteredOrders();
+}
+
+function debouncedFetchOrders() {
+    updateClearOrdersBtn();
+    if (_ordersSearchTimer) clearTimeout(_ordersSearchTimer);
+    _ordersSearchTimer = setTimeout(function() {
+        fetchAllFilteredOrders();
+    }, 280);
+}
+
 function clearOrdersFilters() {
     var select = document.getElementById("ordersStatusFilter");
     var searchInput = document.getElementById("ordersSearchInput");
@@ -2646,7 +2697,8 @@ function clearOrdersFilters() {
     if (searchInput) searchInput.value = "";
     if (fromInput) fromInput.value = "";
     if (toInput) toInput.value = "";
-    filterOrdersHistoryTable();
+    updateClearOrdersBtn();
+    fetchAllFilteredOrders();
 }
 
 function fetchAllFilteredOrders() {
@@ -2686,7 +2738,7 @@ function fetchAllFilteredOrders() {
             var html = rows.map(function(o) {
                 var badgeHtml = '';
                 if (o.status_label === "Delivered") {
-                    badgeHtml = '<span class="stock-quiet-text">Delivered</span>';
+                    badgeHtml = '<span class="badge-pill-status badge-delivered">Delivered</span>';
                 } else if (o.status_label === "Dispatched" || o.status_label === "Packed") {
                     badgeHtml = '<span class="badge-pill-status badge-lowstock">' + o.status_label + '</span>';
                 } else if (o.status_label === "Approved") {
@@ -2708,9 +2760,9 @@ function fetchAllFilteredOrders() {
                     '<td class="text-muted small" style="white-space: nowrap;">' + safeDate + '</td>' +
                     '<td><span class="fw-medium">' + safeItem + '</span> <span class="text-muted font-monospace font-tabular">×' + (o.quantity || 0) + '</span></td>' +
                     '<td>' + badgeHtml + '</td>' +
-                    '<td class="money-col-right fw-semibold font-tabular">' + amt + '</td>' +
+                    '<td class="money-col-right fw-semibold font-tabular' + ((o.status_label === "Cancelled" || o.status_label === "Rejected") ? ' order-amount-cancelled' : '') + '">' + amt + '</td>' +
                     '<td class="money-col-right" onclick="event.stopPropagation()">' +
-                      '<button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf(\'' + safeName + '\')" title="Download PDF tax invoice" style="margin-left: auto;">' +
+                      '<button type="button" class="btn-quiet-icon" onclick="downloadOrderPdf(\'' + safeName + '\')" title="Download PDF tax invoice" aria-label="Download PDF tax invoice" style="margin-left: auto;">' +
                         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
                           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
                           '<polyline points="7 10 12 15 17 10"></polyline>' +
@@ -2763,7 +2815,7 @@ function exportOrdersCsv() {
     });
 
     if (exportedCount === 0) {
-        alert("No orders available to export for the selected filter.");
+        frappe.show_alert({ message: "No orders available to export for the selected filter.", indicator: "orange" }, 4);
         return;
     }
 
@@ -2776,7 +2828,7 @@ function exportOrdersCsv() {
 function exportRevenueCsv() {
     var data = window.latestRevenueRows || [];
     if (data.length === 0) {
-        alert("No cleared revenue records available to export.");
+        frappe.show_alert({ message: "No cleared revenue records available to export.", indicator: "orange" }, 4);
         return;
     }
     var csvRows = [["Agent Name", "Agent Email", "Cleared Orders", "Total Revenue (INR)"]];
