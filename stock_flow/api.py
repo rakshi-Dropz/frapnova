@@ -662,7 +662,7 @@ def restock_stock_item(item_code, add_qty=0):
 
 
 @frappe.whitelist()
-def get_filtered_orders(search="", status="ALL", date_from="", date_to=""):
+def get_filtered_orders(search="", status="ALL", date_from="", date_to="", limit=20, offset=0):
     user = frappe.session.user
     if user == "Guest":
         frappe.throw(_("Please log in to view orders."), frappe.PermissionError)
@@ -745,7 +745,23 @@ def get_filtered_orders(search="", status="ALL", date_from="", date_to=""):
             "date_display": date_display,
         })
 
-    return results
+    total = len(results)
+    safe_offset = max(0, int(offset or 0))
+    safe_limit = int(limit or 0)
+    if safe_limit > 0:
+        page = results[safe_offset : safe_offset + safe_limit]
+        has_more = (safe_offset + safe_limit) < total
+    else:
+        page = results[safe_offset:]
+        has_more = False
+
+    return {
+        "orders": page,
+        "total": total,
+        "offset": safe_offset,
+        "limit": safe_limit,
+        "has_more": has_more,
+    }
 
 
 @frappe.whitelist()

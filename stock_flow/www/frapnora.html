@@ -1,8 +1,21 @@
 {% extends "templates/web.html" %}
 
 {% block page_content %}
+<!-- Non-blocking font loading + viewport-fit=cover for notched phones -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<script>
+(function() {
+  var vp = document.querySelector('meta[name="viewport"]');
+  if (vp && vp.content.indexOf('viewport-fit=cover') === -1) {
+    vp.content = vp.content + ', viewport-fit=cover';
+  }
+})();
+</script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap');
+  /* Render-blocking @import removed — loaded non-blocking via <link> below */
 
   :root {
     --bg-app: #f8f9fa;
@@ -947,6 +960,105 @@
       padding: 18px 16px;
     }
   }
+
+  /* --- PHASE 4: Fluid Headings, Tabular Numbers & Mobile Polish --- */
+  .canvas-page-title {
+    font-size: clamp(1.4rem, 1.1rem + 1.5vw, 1.9rem) !important;
+  }
+
+  .money-col-right,
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-frap td,
+  .table-frap th {
+    font-size: max(14px, 0.875rem);
+  }
+
+  @media (max-width: 768px) {
+    /* Respect notch / home bar */
+    .frap-main-canvas {
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    /* Prevent iOS Safari auto-zoom on inputs */
+    input,
+    select,
+    textarea,
+    .form-control-frap {
+      font-size: 16px !important;
+    }
+
+    /* 44x44px minimum tap targets on icon buttons */
+    .btn-quiet-icon,
+    .toolbar-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Full-width search on phones */
+    .bar-left-cluster {
+      width: 100%;
+    }
+    .search-input-wrapper {
+      width: 100%;
+      flex: 1 1 100%;
+    }
+
+    /* Bottom-sheet modals on phones */
+    .shadcn-modal-overlay {
+      align-items: flex-end !important;
+      padding: 0 !important;
+    }
+    .shadcn-modal-dialog {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: 92vh !important;
+      border-radius: 16px 16px 0 0 !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Stacked card layout for Order History on phones */
+    #ordersHistoryTable thead {
+      display: none;
+    }
+    #ordersHistoryTable,
+    #ordersHistoryTable tbody,
+    #ordersHistoryTable tr,
+    #ordersHistoryTable td {
+      display: block;
+      width: 100%;
+    }
+    #ordersHistoryTable tbody tr.clickable-order-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      align-items: center;
+    }
+    #ordersHistoryTable tbody tr.clickable-order-row td {
+      border: none !important;
+      padding: 0 !important;
+      text-align: left !important;
+    }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(1) { grid-column: 1; font-size: 0.9rem; }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(2) { grid-column: 2; text-align: right !important; }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(3) { grid-column: 1 / -1; margin-top: 2px; }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(4) { grid-column: 1; margin-top: 4px; }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(5) { grid-column: 2; text-align: right !important; margin-top: 4px; }
+    #ordersHistoryTable tbody tr.clickable-order-row td:nth-child(6) {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+  }
+
 </style>
 
 <!-- MOBILE TOP BAR -->
@@ -1519,6 +1631,11 @@
           {% endfor %}
         </tbody>
       </table>
+      <div id="ordersLoadMoreWrap" style="display: none; justify-content: center; align-items: center; padding: 12px 18px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface);">
+        <button type="button" id="ordersLoadMoreBtn" class="btn-action-secondary" onclick="fetchAllFilteredOrders(true)" style="padding: 6px 18px; font-size: 0.82rem; border-radius: 7px;">
+          Load more
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -2701,22 +2818,31 @@ function clearOrdersFilters() {
     fetchAllFilteredOrders();
 }
 
-function fetchAllFilteredOrders() {
+var _ordersPageLimit = 20;
+var _ordersOffset = 0;
+var _ordersHasMore = false;
+
+function fetchAllFilteredOrders(append) {
     var select = document.getElementById("ordersStatusFilter");
     var searchInput = document.getElementById("ordersSearchInput");
     var fromInput = document.getElementById("ordersDateFrom");
     var toInput = document.getElementById("ordersDateTo");
-    var btn = document.getElementById("loadAllOrdersBtn");
     var table = document.getElementById("ordersHistoryTable");
     var countEl = document.getElementById("ordersVisibleCount");
+    var wrapEl = document.getElementById("ordersLoadMoreWrap");
+    var loadBtn = document.getElementById("ordersLoadMoreBtn");
     if (!table) return;
 
     var tbody = table.querySelector("tbody");
     if (!tbody) return;
 
-    if (btn) {
-        btn.disabled = true;
-        btn.innerText = "Loading...";
+    if (!append) {
+        _ordersOffset = 0;
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4 small">Loading orders...</td></tr>';
+        if (wrapEl) wrapEl.style.display = "none";
+    } else if (loadBtn) {
+        loadBtn.disabled = true;
+        loadBtn.innerText = "Loading...";
     }
 
     frappe.call({
@@ -2725,13 +2851,20 @@ function fetchAllFilteredOrders() {
             search: searchInput ? searchInput.value.trim() : "",
             status: select ? select.value : "ALL",
             date_from: fromInput ? fromInput.value : "",
-            date_to: toInput ? toInput.value : ""
+            date_to: toInput ? toInput.value : "",
+            limit: _ordersPageLimit,
+            offset: _ordersOffset
         },
         callback: function(r) {
-            var rows = r.message || [];
-            if (rows.length === 0) {
+            var payload = r && r.message ? r.message : [];
+            var rows = Array.isArray(payload) ? payload : (payload.orders || []);
+            var total = Array.isArray(payload) ? rows.length : (payload.total || 0);
+            _ordersHasMore = Array.isArray(payload) ? false : !!payload.has_more;
+
+            if (!append && rows.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4 small">No matching orders found.</td></tr>';
                 if (countEl) countEl.innerText = "0 orders";
+                if (wrapEl) wrapEl.style.display = "none";
                 return;
             }
 
@@ -2746,7 +2879,7 @@ function fetchAllFilteredOrders() {
                 } else if (o.status_label === "Cancelled" || o.status_label === "Rejected") {
                     badgeHtml = '<span class="badge-pill-status badge-outofstock">' + o.status_label + '</span>';
                 } else {
-                    badgeHtml = '<span class="text-muted small">Pending</span>';
+                    badgeHtml = '<span class="badge-pill-status" style="background: var(--bg-surface-elevated); color: var(--text-muted); border: 1px solid var(--border-subtle);">Pending</span>';
                 }
 
                 var safeName = frappe.utils.escape_html(o.name || "");
@@ -2770,19 +2903,34 @@ function fetchAllFilteredOrders() {
                         '</svg>' +
                       '</button>' +
                     '</td>' +
-                  '</tr>';
+                '</tr>';
             }).join("");
 
-            tbody.innerHTML = html;
-            if (countEl) {
-                countEl.innerText = rows.length + (rows.length === 1 ? " order" : " orders");
+            if (append) {
+                tbody.insertAdjacentHTML("beforeend", html);
+            } else {
+                tbody.innerHTML = html;
             }
-            frappe.show_alert({ message: "Loaded " + rows.length + " matching orders.", indicator: "green" }, 3);
+
+            _ordersOffset += rows.length;
+            if (countEl) {
+                countEl.innerText = "Showing " + _ordersOffset + " of " + total + " orders";
+            }
+            if (wrapEl) {
+                wrapEl.style.display = _ordersHasMore ? "flex" : "none";
+            }
+        },
+        error: function() {
+            if (!append) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 small" style="color: #dc2626;">Could not load orders. <button type="button" class="btn-action-secondary ms-2" onclick="fetchAllFilteredOrders(false)" style="padding: 3px 10px; font-size: 0.78rem;">Retry</button></td></tr>';
+            } else if (window.frappe && frappe.show_alert) {
+                frappe.show_alert({ message: "Could not load more orders. Please try again.", indicator: "red" }, 4);
+            }
         },
         always: function() {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerText = "Search all orders";
+            if (loadBtn) {
+                loadBtn.disabled = false;
+                loadBtn.innerText = "Load more";
             }
         }
     });
