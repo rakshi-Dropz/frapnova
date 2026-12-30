@@ -1,10 +1,9 @@
 {% extends "templates/web.html" %}
 
 {% block page_content %}
-<!-- Non-blocking font loading + viewport-fit=cover for notched phones -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Self-hosted fonts (no external requests) + viewport-fit=cover for notched phones -->
 <link rel="preload" href="/assets/stock_flow/fonts/Inter-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/stock_flow/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face {
   font-family: 'Inter';
@@ -13,9 +12,21 @@
   font-display: swap;
   src: url('/assets/stock_flow/fonts/Inter-Variable.woff2') format('woff2');
 }
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/stock_flow/fonts/InstrumentSerif-Regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/stock_flow/fonts/InstrumentSerif-Italic.woff2') format('woff2');
+}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"></noscript>
 <script>
 (function() {
   var vp = document.querySelector('meta[name="viewport"]');
