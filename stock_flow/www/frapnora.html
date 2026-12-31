@@ -1000,7 +1000,7 @@
   @media (max-width: 768px) {
     /* Respect notch / home bar */
     .frap-main-canvas {
-      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     /* Prevent iOS Safari auto-zoom on inputs */
@@ -1038,9 +1038,11 @@
     .shadcn-modal-dialog {
       width: 100% !important;
       max-width: 100% !important;
-      max-height: 92vh !important;
+      max-height: 85dvh !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
       border-radius: 16px 16px 0 0 !important;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     /* Stacked card layout for Order History on phones */
